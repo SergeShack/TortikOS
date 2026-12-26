@@ -1,6 +1,7 @@
 /* The game info screen's rows. See src/game_menu.h. */
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "game_menu.h"
 
@@ -91,7 +92,7 @@ int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b)
 	static const char *label[GM_ROWS] = {
 		"Continue", "Save", "Load", "Display", "Cheevos", "Reset", "Quit"
 	};
-	int i;
+	int i, n = GM_ROWS;
 
 	for (i = 0; i < GM_ROWS; i++) out[i] = (menu_row){ label[i], NULL, true };
 	out[GM_DISPLAY].value = u->dmode;
@@ -109,8 +110,26 @@ int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b)
 	out[GM_CHEEVOS].value = b->cheevos;
 
 	/* The next disc is put in when the game asks for it */
-	if (u->discs < 2) return GM_ROWS;
-	snprintf(b->disc, sizeof b->disc, "%d / %d", u->disc, u->discs);
-	out[GM_DISC] = (menu_row){ "Disc", b->disc, true };
-	return GM_MAX;
+	if (u->discs > 1) {
+		snprintf(b->disc, sizeof b->disc, "%d / %d", u->disc, u->discs);
+		out[n++] = (menu_row){ "Disc", b->disc, true };
+	}
+	if (u->pad)
+		out[n++] = (menu_row){ "Gamepad", u->player2 ? "Player 2" : "Player 1", true };
+	return n;
+}
+
+gm_row gm_row_at(int sel, int discs)
+{
+	return sel == GM_DISC && discs < 2 ? GM_PAD : (gm_row)sel;
+}
+
+bool gm_two_players(const char *tag)
+{
+	static const char *const alone[] = { "GB", "GBC", "GBA", "GG", "NGP", "NGPC" };
+	size_t i;
+
+	for (i = 0; tag && i < sizeof alone / sizeof alone[0]; i++)
+		if (!strcmp(tag, alone[i])) return false;
+	return tag != NULL;
 }

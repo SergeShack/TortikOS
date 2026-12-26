@@ -643,6 +643,14 @@ static void ext_poll(in_state *st, struct ext_pad *e)
 	}
 }
 
+int plat_gamepads(void)
+{
+	int i, n = 0;
+
+	for (i = 0; i < EXT_MAX; i++) n += ext[i].fd >= 0;
+	return n;
+}
+
 void plat_input_poll(in_state *st)
 {
 	SDL_Event e;

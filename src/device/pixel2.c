@@ -911,6 +911,7 @@ void plat_brightness_set(int level)
  * in: plastron loads its driver then (usbrole), and wlan0 is the sign. Asked
  * as menus are built, and one access() is all it costs. No Bluetooth. */
 bool plat_has_wifi(void)      { return access("/sys/class/net/wlan0", F_OK) == 0; }
+int plat_gamepads(void) { return 0; }
 bool plat_has_bluetooth(void) { return false; }
 bool plat_bt_soft_volume(void) { return false; }
 

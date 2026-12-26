@@ -8963,9 +8963,28 @@ static void gm_cycle_display(app *a, int d)
 	plat_resident_sync_rect(150);
 }
 
+/* A gamepad is player 2, or it plays beside the device's own buttons. One
+ * setting for every console that had a second pad, kept across games. */
+static bool g_player2;
+
+/* The running game's console: the owner's, as from Favorites */
+static const char *gm_tag(app *a)
+{
+	int o = shelf_owner(a, a->sys_cursor, a->view[a->sys_cursor].cursor);
+
+	return a->sys.systems[o].tag;
+}
+
+static void gm_toggle_pad(app *a)
+{
+	g_player2 = !g_player2;
+	db_set_int(db_dev(), "player2", g_player2);
+	plat_resident_player2(g_player2 && gm_two_players(gm_tag(a)));
+}
+
 /* What the in-game menu needs from the app, handed to gm_rows to become rows.
- * Same split as everywhere else. */
-static int gm_build(app *a, menu_row *out, gm_bufs *b)
+ * Same split as everywhere else. `pads` is how many gamepads there are. */
+static int gm_build(app *a, menu_row *out, gm_bufs *b, int pads)
 {
 	gm_ui u;
 
@@ -8976,6 +8995,8 @@ static int gm_build(app *a, menu_row *out, gm_bufs *b)
 	u.earned = chv_earned();
 	u.total  = chv_count();
 	u.disc   = plat_resident_disc(&u.discs);
+	u.pad    = pads > 0 && gm_two_players(gm_tag(a));
+	u.player2 = g_player2;
 	return gm_rows(&u, out, b);
 }
 
@@ -11492,7 +11513,8 @@ static int gm_width(app *a)
 	gm_bufs b;
 	int w = 0, k, n;
 
-	n = gm_build(a, rows, &b);
+	/* As if with a gamepad: one can be switched on while the menu is open */
+	n = gm_build(a, rows, &b, 1);
 	for (k = 0; k < DMODE_COUNT; k++) {
 		int mw;
 		rows[GM_DISPLAY].value = DMODES[k].label;
@@ -11519,7 +11541,7 @@ static int gm_menu_build(void *ctx, menu_row *rows, int max,
 
 	(void)max;
 	*heading = NULL;       /* no title: the game behind it is the title */
-	return gm_build(c->a, rows, &c->bufs);
+	return gm_build(c->a, rows, &c->bufs, plat_gamepads());
 }
 
 /* The paused game, not the shelf. Diatom reports its rect with every DISPLAY
@@ -11554,6 +11576,10 @@ static menu_result gm_power(app *a, void *ctx)
 static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 {
 	gm_ctx *c = ctx;
+	int discs;
+
+	plat_resident_disc(&discs);
+	sel = gm_row_at(sel, discs);
 
 	/* Applied to the running game at once, not on resume: the whole point of
 	 * this row being here rather than on the shelf is judging the mode against
@@ -11571,6 +11597,10 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 
 		if (n > 1)
 			plat_resident_set_disc((d - 1 + (key == IN_LEFT ? n - 1 : 1)) % n + 1);
+		return MENU_STAY;
+	}
+	if (sel == GM_PAD && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
+		gm_toggle_pad(a);
 		return MENU_STAY;
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;
@@ -11921,6 +11951,9 @@ static void launch(app *a)
 	plat_resident_quiet(musec_playing());
 	/* And whether the battery is low, so the disc is over its first frame. */
 	plat_resident_low_battery(battery_level());
+	/* And who a gamepad is: never player 2 where there was no second pad, or
+	 * it would do nothing there. */
+	plat_resident_player2(g_player2 && gm_two_players(s->tag));
 
 	/* A game resumed at boot waited 71 and 47 ms for the resident on the
 	 * Pixel 2 (2026-10-05, a DAC plugged in), where it had been falling back
@@ -14315,6 +14348,7 @@ int main(int argc, char *argv[])
 		a.auto_off = auto_off_load();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
+		g_player2 = db_get_int(db_dev(), "player2", 0) != 0;
 
 		snprintf(cp, sizeof cp, "%s/cacert.pem", P_ROOT);
 		net_set_ca_path(cp);

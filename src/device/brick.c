@@ -1204,6 +1204,7 @@ void plat_brightness_set(int level)
 /* Both radios are on the Brick's board: the xradio chip carries Wi-Fi and
  * Bluetooth. */
 bool plat_has_wifi(void)      { return true; }
+int plat_gamepads(void) { return 0; }
 bool plat_has_bluetooth(void) { return true; }
 bool plat_bt_soft_volume(void) { return false; }
 

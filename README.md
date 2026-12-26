@@ -53,8 +53,9 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 - **RG353VS:** the card goes in TF1. For Down To The Wire, the cable goes in the port marked DC.
 - **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
-- **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
-- **Bluetooth** headphones and gamepads, from **MENU > Bluetooth**. A gamepad plays as player 1, beside the device's own buttons; there is no player 2 yet.
+- **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. Pressing a stick in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
+- **Bluetooth** headphones and gamepads, from **MENU > Bluetooth**. A gamepad plays as player 1, beside the device's own buttons, or as player 2, as below.
+- **Two players:** with a gamepad connected, the in-game menu has a **Gamepad** row. Player 2 there makes the gamepad the second player's, and the device's own buttons are the first's. With two gamepads, the one connected first is player 2 and the other plays as player 1. The choice is kept for every console with a second pad, which the handhelds don't have: there a gamepad is always player 1.
 - **Updating** over Wi-Fi, from **MENU > System Update**, or over the USB cable, from the page **Down To The Wire** opens on a computer: games, music, saves and settings stay on the card. If the power goes while it writes, turn the device on again and it carries on.
 - **Coming from 2.3.1 or before**, which has no System Update: the new version is written to the card as the first was, so copy the saves, games and BIOS files off it before.
 - **Not there yet:** HDMI and the RG ARC-D's touchscreen.
@@ -218,7 +219,7 @@ Sign in to your RetroAchievements account under **MENU > Cheevos**. The first ti
 <details>
 <summary><b>Can I use a Bluetooth gamepad?</b></summary>
 
-On the RG353VS and the RG ARC-D, yes, as player 1. Put it in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. It reconnects by itself when it's switched on. In the menus its buttons go by their letters; in games by their position, like the device's own. Home (PS, Guide) opens the menu.
+On the RG353VS and the RG ARC-D, yes, as player 1 or, from the in-game menu, player 2. Put it in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. It reconnects by itself when it's switched on. In the menus its buttons go by their letters; in games by their position, like the device's own. Home (PS, Guide) opens the menu.
 
 Tested with one Bluetooth LE pad with Xbox letters. The drivers for DualShock and DualSense, Switch Pro and Joy-Con, and Xbox pads are in, but untested.
 

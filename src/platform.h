@@ -163,6 +163,9 @@ void plat_resident_quiet(bool on);
  * 0 none, 1 steady, 2 blinking. Sent like quiet: on a change, and before
  * every RUN. */
 void plat_resident_low_battery(int level);
+/* Whether a gamepad is player 2 - Diatom's PLAYER2 - or plays beside the
+ * device's own buttons as player 1. */
+void plat_resident_player2(bool on);
 /* Which ears hear what - Diatom's CHANNELS: "stereo", "mono", "left" or
  * "right", already decided for where Diatom's sound goes (src/audioout.h).
  * Sent like quiet: on a change, and before every RUN. */
@@ -325,6 +328,10 @@ int plat_battery_empty_mv(void);
  * hides everything that needs it (src/sys_menu.h). */
 bool plat_has_wifi(void);
 bool plat_has_bluetooth(void);
+
+/* How many gamepads are connected, beside the device's own buttons. 0 on a
+ * device that takes none. */
+int plat_gamepads(void);
 
 /* Whether a headset's volume is turned down by this side, in software
  * (bluez-alsa's soft volume), rather than by the headset itself. The 0..127
