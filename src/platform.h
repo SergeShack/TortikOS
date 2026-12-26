@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <time.h>
 
+#include "stick.h"
+
 /* Everything that knows which device it is running on sits behind this file:
  * the display, the buttons, the panel backlight, the codec, the battery, and
  * the pipe to the resident emulator. The rest of TortOS talks to this file and
@@ -341,6 +343,14 @@ bool plat_brightness_on_volume(void);
  * flashing the level there outside a game (the Pixel 2's four side lights,
  * which plastron's gauge drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
+
+/* The device's own two analog sticks, left then right (src/stick.h): as they
+ * come, uncalibrated. False on a device without them. */
+bool plat_sticks(stick_cal as_it_comes[2]);
+/* What they read now, by stick and axis */
+bool plat_sticks_raw(int raw[2][2]);
+/* What the left one goes by from now on as these menus' d-pad */
+void plat_sticks_use(const stick_cal cal[2]);
 
 /* Date & Time (src/clock.h). Set the clock to `t`, and the hardware clock with
  * it, which keeps the time while the device is off: the Pixel 2 has nothing

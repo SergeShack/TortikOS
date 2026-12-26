@@ -259,6 +259,8 @@ static int fd_power = -1;   /* "rk805 pwrkey" */
 static int jack_fd = -1;    /* "rk817_int Headphones": the jack switch, for the settings */
 static int dbg_input;
 
+static void input_scan(void);
+
 /* Kernel code -> TortOS button, by what is printed on the key. The A cap sends
  * EAST and B SOUTH, on both devices: pressed and read on an RG ARC-D
  * 2026-12-15, whose device tree has the two the other way round. L2, R2, C and
@@ -274,36 +276,75 @@ static struct { int code; in_button b; } keymap[] = {
 };
 #define CODE_FUNCTION BTN_BACK
 
-/* The left stick as a d-pad, as in games: Diatom's port/rk3566.c has the same
- * thresholds. */
-static struct { int mid, half, way; } axis[2];   /* ABS_X, ABS_Y; way -1, 0, 1 */
+/* The left stick as a d-pad, as in games: what its readings mean is stick.h's,
+ * which Diatom's port/rk3566.c has a copy of. */
+static stick_cal stick;      /* as it comes until plat_sticks_use says otherwise */
+static int stick_raw[2];     /* ABS_X, ABS_Y */
+static int stick_at[2];      /* the d-pad it is: -1, 0, 1 */
 
-static void stick_ranges(void)
+static const int stick_codes[2][2] = { { ABS_X, ABS_Y }, { ABS_RX, ABS_RY } };
+
+bool plat_sticks(stick_cal as_it_comes[2])
+{
+	struct input_absinfo info;
+	int s, i;
+
+	if (fd_stick < 0 && fd_pad < 0) input_scan();
+	if (fd_stick < 0) return false;
+	for (s = 0; s < 2; s++) {
+		as_it_comes[s].center = STICK_CENTER_DEF;
+		as_it_comes[s].edge = STICK_EDGE_DEF;
+		for (i = 0; i < 2; i++) {
+			if (ioctl(fd_stick, EVIOCGABS(stick_codes[s][i]), &info) < 0 ||
+			    info.minimum == info.maximum) return false;
+			as_it_comes[s].a[i] = stick_axis_range(info.minimum, info.maximum);
+		}
+	}
+	return true;
+}
+
+bool plat_sticks_raw(int raw[2][2])
+{
+	struct input_absinfo info;
+	int s, i;
+
+	for (s = 0; s < 2; s++)
+		for (i = 0; i < 2; i++) {
+			if (fd_stick < 0 ||
+			    ioctl(fd_stick, EVIOCGABS(stick_codes[s][i]), &info) < 0) return false;
+			raw[s][i] = info.value;
+		}
+	return true;
+}
+
+void plat_sticks_use(const stick_cal cal[2]) { stick = cal[0]; }
+
+/* Where the left stick is, asked rather than told, for after events went unread */
+static void stick_sync(void)
 {
 	struct input_absinfo info;
 	int i;
 
-	for (i = 0; i < 2; i++) {
-		if (ioctl(fd_stick, EVIOCGABS(i == 0 ? ABS_X : ABS_Y), &info) < 0) continue;
-		axis[i].mid  = (info.minimum + info.maximum) / 2;
-		axis[i].half = abs(info.maximum - info.minimum) / 2;
-	}
+	for (i = 0; i < 2 && fd_stick >= 0; i++)
+		if (ioctl(fd_stick, EVIOCGABS(stick_codes[0][i]), &info) == 0)
+			stick_raw[i] = info.value;
 }
 
 static void stick_event(in_state *st, int i, int value)
 {
 	static const in_button neg[2] = { IN_LEFT, IN_UP }, pos[2] = { IN_RIGHT, IN_DOWN };
-	int off = (value - axis[i].mid) * 100;
-	int way = axis[i].way;
+	float v[2];
 
-	if (axis[i].half <= 0) return;
-	if (off <= -axis[i].half * 50)     way = -1;
-	else if (off >= axis[i].half * 50) way = 1;
-	else if (abs(off) < axis[i].half * 40) way = 0;
-	if (way == axis[i].way) return;
-	if (axis[i].way) plat_set_btn(st, axis[i].way < 0 ? neg[i] : pos[i], false);
-	if (way)         plat_set_btn(st, way < 0 ? neg[i] : pos[i], true);
-	axis[i].way = way;
+	stick_raw[i] = value;
+	stick_apply(&stick, stick_raw[0], stick_raw[1], v);
+	for (i = 0; i < 2; i++) {
+		int way = stick_way(v[i], stick_at[i]);
+
+		if (way == stick_at[i]) continue;
+		if (stick_at[i]) plat_set_btn(st, stick_at[i] < 0 ? neg[i] : pos[i], false);
+		if (way)         plat_set_btn(st, way < 0 ? neg[i] : pos[i], true);
+		stick_at[i] = way;
+	}
 }
 
 /* Every input device this file wants, found by what each reports, not by
@@ -330,8 +371,11 @@ static void input_scan(void)
 		else if (fd_home < 0  && BIT_IS_SET(keys, BTN_BACK))            fd_home = fd;
 		else if (fd_stick < 0 && BIT_IS_SET(abs_, ABS_X) &&
 		         !BIT_IS_SET(keys, BTN_TOUCH)) {
+			stick_cal c[2];
+
 			fd_stick = fd;
-			stick_ranges();
+			if (plat_sticks(c)) plat_sticks_use(c);
+			stick_sync();
 		}
 		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
@@ -385,7 +429,8 @@ void plat_input_flush(void)
 	drain(fd_stick);
 	drain(fd_keys);
 	drain(fd_power);
-	axis[0].way = axis[1].way = 0;
+	stick_sync();
+	stick_at[0] = stick_at[1] = 0;
 	for (int i = 0; i < EXT_MAX; i++)
 		if (ext[i].fd >= 0) {
 			drain(ext[i].fd);

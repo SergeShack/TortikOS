@@ -1296,3 +1296,8 @@ bool plat_battery_mv(int *mv)
  * minutes. */
 int plat_battery_critical_mv(void) { return 3310; }
 int plat_battery_empty_mv(void)    { return 3270; }
+
+/* No sticks */
+bool plat_sticks(stick_cal as_it_comes[2]) { (void)as_it_comes; return false; }
+bool plat_sticks_raw(int raw[2][2]) { (void)raw; return false; }
+void plat_sticks_use(const stick_cal cal[2]) { (void)cal; }

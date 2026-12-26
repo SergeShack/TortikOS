@@ -38,6 +38,7 @@ int sys_menu_tortos_rows(const sys_ui *u, pm_row *out)
 		/* Unless the files go over a cable, which needs no radio. */
 		if (u->no_wifi && !u->cable_xfer && r == PM_XFER) continue;
 		if (u->no_bt && r == PM_BT) continue;
+		if (u->no_sticks && r == PM_STICKS) continue;
 		out[n++] = (pm_row)r;
 	}
 	return n;
@@ -226,6 +227,8 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	                                   !u->ss_have ? "not in this build"
 	                                   : u->ss_in ? u->ss_name : "sign in",
 	                                   u->ss_have };
+	/* Their calibration, dead zones and a look at them: src/sticks.h */
+	full[PM_STICKS]       = (menu_row){ "Analog Sticks", NULL, true };
 	/* What every button does, per screen. Needs nothing of the device, which
 	 * is the point: it is the page you reach when the thing you have forgotten
 	 * is which button opens Muse. See src/controls.h. */

@@ -54,6 +54,7 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 - **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
 - **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
+- **Sticks**, on the RG353VS: **MENU > Analog Sticks** calibrates them, sets the dead zones at the center and at the edge of each, and shows where they are. It counts in the menus and in games. A gamepad's sticks stay as they are.
 - **Bluetooth** headphones and gamepads, from **MENU > Bluetooth**. A gamepad plays as player 1, beside the device's own buttons; there is no player 2 yet.
 - **Updating** over Wi-Fi, from **MENU > System Update**, or over the USB cable, from the page **Down To The Wire** opens on a computer: games, music, saves and settings stay on the card. If the power goes while it writes, turn the device on again and it carries on.
 - **Coming from 2.3.1 or before**, which has no System Update: the new version is written to the card as the first was, so copy the saves, games and BIOS files off it before.
