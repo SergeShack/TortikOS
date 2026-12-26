@@ -18,6 +18,7 @@
  */
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -408,6 +409,49 @@ int main(void)
 		      "rename failed");
 		CHECK(post("/api/delete?p=roms/NES/Renamed.nes", g_cookie) == 200,
 		      "delete failed");
+	}
+
+	printf("  file times, and a whole system in one reply:\n");
+	{
+		char p[512];
+		struct timespec at[2] = { { 1700000001, 0 }, { 1700000001, 0 } };
+		struct timespec unset[2] = { { 86400, 0 }, { 86400, 0 } };
+
+		snprintf(p, sizeof p, "%s/PS", g_roms);                       mkdir(p, 0777);
+		snprintf(p, sizeof p, "%s/PS/.media", g_roms);                mkdir(p, 0777);
+		snprintf(p, sizeof p, "%s/PS/.media/Game.png", g_roms);       mkfile(p, "X");
+		snprintf(p, sizeof p, "%s/PS/Game \"2\"", g_roms);            mkdir(p, 0777);
+		snprintf(p, sizeof p, "%s/PS/Game \"2\"/a.cue", g_roms);      mkfile(p, "CUE");
+		CHECK(utimensat(AT_FDCWD, p, at, 0) == 0, "could not set a time");
+		snprintf(p, sizeof p, "%s/PS/Game \"2\"/a.bin.part", g_roms); mkfile(p, "X");
+		snprintf(p, sizeof p, "%s/PS/old.chd", g_roms);               mkfile(p, "OLD!");
+		CHECK(utimensat(AT_FDCWD, p, unset, 0) == 0, "could not set a time");
+
+		CHECK(req("GET", "/api/list?p=roms/PS/Game%20%222%22", g_cookie, NULL, 0,
+		          body, sizeof body) == 200, "listing PS failed");
+		CHECK(json_ok(body) && strstr(body, "\"dir\":false,\"size\":3,\"mtime\":1700000001}"),
+		      "the listing has no file time: %s", body);
+		CHECK(req("GET", "/api/list?p=roms/PS", g_cookie, NULL, 0,
+		          body, sizeof body) == 200, "listing PS failed");
+		CHECK(json_ok(body) && strstr(body, "\"dir\":false,\"size\":4}"),
+		      "a time from a clock nobody set was passed on: %s", body);
+
+		CHECK(get("/api/tree?p=roms/PS", NULL) == 401, "a tree needed no PIN");
+		CHECK(req("GET", "/api/tree?p=roms/PS", g_cookie, NULL, 0,
+		          body, sizeof body) == 200, "the tree failed");
+		CHECK(json_ok(body), "the tree is not valid JSON: %s", body);
+		CHECK(strstr(body, "{\"path\":\"PS/Game \\\"2\\\"/a.cue\",\"size\":3,\"mtime\":1700000001}"),
+		      "the file in a folder: %s", body);
+		CHECK(strstr(body, "{\"path\":\"PS/old.chd\",\"size\":4,\"mtime\":0}"),
+		      "the file with no time: %s", body);
+		CHECK(!strstr(body, ".media") && !strstr(body, ".part"), "too much: %s", body);
+		CHECK(strstr(body, "\"unread\":[]"), "all of it was read: %s", body);
+
+		CHECK(get("/api/tree?p=roms", g_cookie) == 404, "a tree of every system");
+		CHECK(get("/api/tree?p=saves/PS", g_cookie) == 404, "a tree of the saves");
+		CHECK(get("/api/tree?p=roms/None", g_cookie) == 404, "a tree of no system");
+		CHECK(get("/api/tree?p=roms/..", g_cookie) == 403, "a tree above a root");
+		snprintf(p, sizeof p, "%s/PS", g_roms);  rmtree(p);
 	}
 
 	printf("  and a session does not let a path climb out:\n");

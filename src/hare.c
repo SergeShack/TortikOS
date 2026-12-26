@@ -26,7 +26,7 @@
  * there is no paging in the client. 256 KB was too small (Reddit,
  * 2026-11-13): a game with a cover takes about 180 bytes, so a full SNES set
  * of 3,500 games with covers is about 640 KB, and the Music folder's artist
- * with four album covers about 290. 2 MB holds about 11,000 such games or
+ * with four album covers about 290. 2 MB holds about 10,000 such games or
  * 7,000 such artists. Linux only commits the pages written, so a small
  * folder's listing costs a few KB of it, not 2 MB. */
 #define JSON_MAX (2 * 1024 * 1024)
@@ -222,6 +222,18 @@ static void jfmt(jbuf *j, const char *fmt, ...)
 	n = vsnprintf(tmp, sizeof tmp, fmt, ap);
 	va_end(ap);
 	if (n > 0) jput(j, tmp, (size_t)n < sizeof tmp ? (size_t)n : sizeof tmp - 1);
+}
+
+/* When a file was last written, in Unix seconds, so a client that keeps copies
+ * can leave alone what has not changed. Left out when the clock was plainly not
+ * set: such a time can come round again after the next boot and make a changed
+ * save look like the old one. A client takes a missing time for unknown. */
+#define MTIME_MIN 1577836800LL     /* 2020-01-01 */
+
+static void jmtime(jbuf *j, const struct stat *st)
+{
+	if ((long long)st->st_mtime >= MTIME_MIN)
+		jfmt(j, ",\"mtime\":%lld", (long long)st->st_mtime);
 }
 
 static const char *mime_for(const char *path)
@@ -956,8 +968,10 @@ static void route_list(httpd_req *r)
 				}
 			}
 		}
-		jfmt(&j, ",\"dir\":%s,\"size\":%lld}",
+		jfmt(&j, ",\"dir\":%s,\"size\":%lld",
 		     S_ISDIR(st.st_mode) ? "true" : "false", (long long)st.st_size);
+		jmtime(&j, &st);
+		JLIT(&j, "}");
 	}
 	closedir(d);
 	JLIT(&j, "]}");
@@ -965,6 +979,115 @@ static void route_list(httpd_req *r)
 	if (j.over) httpd_reply_status(r, 500, "that folder has more in it than fits");
 	else httpd_reply(r, 200, "application/json", j.p, j.used, NULL);
 	free(j.p);
+}
+
+/* ---- a whole system at once ------------------------------------------------
+ *
+ * GET /api/tree?p=roms/<System>: every file of it in one reply, for a client
+ * that would otherwise ask folder by folder. The same reply as Retro Library's
+ * Android companion gives:
+ *
+ *   {"files":[{"path":"PS/Game/Game.cue","size":1,"mtime":1}],
+ *    "unread":[{"path":"PS/Other","why":"Input/output error"}]}
+ *
+ * Paths begin at the system. A folder that is there but could not be read to
+ * its end is named in `unread`: a client must not take its games for deleted.
+ * For the same reason a tree that does not fit is a 500, never a short one. */
+#define TREE_LIST_DEPTH 3          /* folders below the system's own */
+
+static void tree_unread(jbuf *un, const char *rel, int err)
+{
+	if (un->used) JLIT(un, ",");
+	JLIT(un, "{\"path\":");
+	jstr(un, rel);
+	JLIT(un, ",\"why\":");
+	jstr(un, strerror(err));
+	JLIT(un, "}");
+}
+
+static void tree_list(jbuf *j, jbuf *un, const char *dir, const char *rel, int depth)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+
+	if (!d) { tree_unread(un, rel, errno); return; }
+	while (!j->over && !un->over && (errno = 0, e = readdir(d))) {
+		char full[XFER_PATH_MAX], child[XFER_PATH_MAX];
+		struct stat st;
+		size_t n = strlen(e->d_name);
+
+		/* Hidden folders are covers and a computer's litter, not games. */
+		if (e->d_name[0] == '.') continue;
+		if (n > 5 && !strcmp(e->d_name + n - 5, ".part")) continue;
+		if (snprintf(full, sizeof full, "%s/%s", dir, e->d_name) >= (int)sizeof full ||
+		    snprintf(child, sizeof child, "%s/%s", rel, e->d_name) >= (int)sizeof child) {
+			tree_unread(un, rel, ENAMETOOLONG);
+			continue;
+		}
+		if (lstat(full, &st) != 0) {
+			if (errno != ENOENT) tree_unread(un, child, errno);
+			continue;
+		}
+		if (S_ISDIR(st.st_mode)) {
+			if (depth < TREE_LIST_DEPTH) tree_list(j, un, full, child, depth + 1);
+			continue;
+		}
+		if (!S_ISREG(st.st_mode)) continue;
+		if (j->p[j->used - 1] != '[') JLIT(j, ",");
+		JLIT(j, "{\"path\":");
+		jstr(j, child);
+		jfmt(j, ",\"size\":%lld", (long long)st.st_size);
+		/* Always there, unlike in a listing: the client's reader wants it.
+		 * 0 is its word for unknown. */
+		if ((long long)st.st_mtime >= MTIME_MIN) jmtime(j, &st);
+		else JLIT(j, ",\"mtime\":0");
+		JLIT(j, "}");
+	}
+	if (!e && errno) tree_unread(un, rel, errno);
+	closedir(d);
+}
+
+static void route_tree(httpd_req *r)
+{
+	char raw[XFER_PATH_MAX], req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+	jbuf j = { 0 }, un = { 0 };
+	struct timespec t0, t1;
+	struct stat st;
+
+	httpd_query(r, "p", raw, sizeof raw);
+	if (!xfer_decode(raw, req, sizeof req) || !xfer_resolve(raw, abs, sizeof abs)) {
+		httpd_reply_status(r, 403, "not somewhere you can look");
+		return;
+	}
+	/* One system, by its own name: "roms/PS", not "roms" and not "roms/PS/Game". */
+	if (strncmp(req, "roms/", 5) != 0 || !xfer_name_ok(req + 5) || req[5] == '.' ||
+	    stat(abs, &st) != 0 || !S_ISDIR(st.st_mode)) {
+		httpd_reply_status(r, 404, "no such system");
+		return;
+	}
+	j.cap = JSON_MAX;
+	un.cap = 64 * 1024;
+	j.p = malloc(j.cap);
+	un.p = malloc(un.cap);
+	if (!j.p || !un.p) {
+		httpd_reply_status(r, 500, "out of memory");
+	} else {
+		clock_gettime(CLOCK_MONOTONIC, &t0);
+		JLIT(&j, "{\"files\":[");
+		tree_list(&j, &un, abs, req + 5, 0);
+		/* The screen and the buttons wait for this, so the log says how long. */
+		clock_gettime(CLOCK_MONOTONIC, &t1);
+		fprintf(stderr, "hare: %s read whole in %ld ms, %zu bytes\n", req,
+		        (long)(t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000,
+		        j.used);
+		JLIT(&j, "],\"unread\":[");
+		jput(&j, un.p, un.used);
+		JLIT(&j, "]}");
+		if (j.over || un.over) httpd_reply_status(r, 500, "that system has more in it than fits");
+		else httpd_reply(r, 200, "application/json", j.p, j.used, NULL);
+	}
+	free(j.p);
+	free(un.p);
 }
 
 /* Is there room for `want` more bytes where `path` is going? */
@@ -1104,6 +1227,12 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	if (!strcmp(path, "/api/list")) {
 		if (!done) { httpd_want_body(r, HTTPD_BODY_NONE, NULL); }
 		if (done || httpd_content_len(r) == 0) route_list(r);
+		return;
+	}
+
+	if (!strcmp(path, "/api/tree") && !strcmp(m, "GET")) {
+		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+		route_tree(r);
 		return;
 	}
 
