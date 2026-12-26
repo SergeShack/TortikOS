@@ -69,7 +69,14 @@ FORCE:
 $(NOTES): FORCE
 	@sh mk/notes.sh $@
 
-$(BUILD)/tortos.elf: $(SRC) $(CREDS) $(NOTES) $(wildcard src/*.h)
+# The RK3566's file draws on its HDMI screen itself (src/device/hdmi_out.h),
+# with the libraries SDL draws on the panel with
+ifeq ($(DEVICE),rk3566)
+CFLAGS += -I$(SYSROOT)/usr/include/libdrm
+LDLIBS += -lEGL -lGLESv2 -lgbm -ldrm
+endif
+
+$(BUILD)/tortos.elf: $(SRC) $(CREDS) $(NOTES) $(wildcard src/*.h src/device/*.h)
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRC) $(LDLIBS)
 

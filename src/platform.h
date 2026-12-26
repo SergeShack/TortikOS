@@ -270,6 +270,10 @@ bool plat_headphones_present(void);
  * False on a device whose port can't be one safely (the Brick). */
 bool plat_usb_audio_present(void);
 
+/* A screen that takes sound is on the HDMI port. False on a device without
+ * one. */
+bool plat_hdmi_audio_present(void);
+
 /* Files move over the USB cable rather than Wi-Fi: the device's USB port is a
  * network link to a computer (the GKD Pixel 2). True, with the address a
  * browser opens (addr may be NULL); false on a device that moves files over

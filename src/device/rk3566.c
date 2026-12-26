@@ -14,14 +14,20 @@
  *
  * The display is shared with Diatom by passing DRM master:
  * device_display_release before a game presents, device_display_take when the
- * launcher has the screen back. */
+ * launcher has the screen back.
+ *
+ * With a screen on the HDMI port the picture is there and the panel is dark:
+ * SDL goes on drawing to the panel, which paces the launcher as ever, and
+ * hdmi_show draws the same texture on the other screen. */
 #include "audioout.h"
 #include "db.h"
 #include "device.h"
+#include "device/hdmi_out.h"
 #include "name.h"
 #include "platform.h"
 
 #include <SDL_syswm.h>
+#include <GLES2/gl2.h>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -114,6 +120,152 @@ static void take_from_splash(void)
 	}
 }
 
+/* ---- the HDMI screen ---- */
+
+static struct hdmi_out hdmi;
+static struct gbm_device *hdmi_gbm;    /* SDL's */
+static EGLContext hdmi_ctx = EGL_NO_CONTEXT;
+static GLuint hdmi_tex;                /* screen_tex, as GL knows it */
+static bool   hdmi_failed;             /* this screen would not open: not again */
+static bool   hdmi_ask;                /* the display was just taken: look now */
+static bool   have_display;            /* DRM master, and the first frame is up */
+static bool   light_wanted = true;     /* what plat_backlight last asked */
+
+#define BACKLIGHT_POWER "/sys/class/backlight/backlight/bl_power"
+static void write_file(const char *path, const char *text);
+
+static void panel_light(void)
+{
+	write_file(BACKLIGHT_POWER, light_wanted && !hdmi.up ? "0\n" : "4\n");
+}
+
+static GLuint hdmi_shader(GLenum type, const char *src)
+{
+	GLuint s = glCreateShader(type);
+
+	glShaderSource(s, 1, &src, NULL);
+	glCompileShader(s);
+	return s;
+}
+
+/* A GL context of our own, sharing SDL's textures: SDL remembers the state it
+ * left its context in, so nothing else is drawn there. The state here is set
+ * once and stays: one quad, one texture. SDL keeps an ARGB8888 target's bytes
+ * as blue, green, red, alpha, its first row the top one. */
+static bool hdmi_context(EGLDisplay dpy, EGLConfig config, EGLContext sdl)
+{
+	static const char *vs =
+		"attribute vec2 pos;\n"
+		"varying vec2 uv;\n"
+		"void main() { uv = vec2(pos.x + 1.0, 1.0 - pos.y) * 0.5;"
+		" gl_Position = vec4(pos, 0.0, 1.0); }\n";
+	static const char *fs =
+		"precision mediump float;\n"
+		"uniform sampler2D tex;\n"
+		"varying vec2 uv;\n"
+		"void main() { gl_FragColor = vec4(texture2D(tex, uv).bgr, 1.0); }\n";
+	static const GLfloat quad[8] = { -1, -1, 1, -1, -1, 1, 1, 1 };
+	static const EGLint attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+	GLuint prog;
+	GLint ok = 0, bound = 0;
+
+	if (hdmi_ctx != EGL_NO_CONTEXT) return true;
+	if (SDL_GL_BindTexture(screen_tex, NULL, NULL) != 0) return false;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+	SDL_GL_UnbindTexture(screen_tex);
+	hdmi_tex = (GLuint)bound;
+
+	hdmi_ctx = eglCreateContext(dpy, config, sdl, attribs);
+	if (hdmi_ctx == EGL_NO_CONTEXT) return false;
+	eglMakeCurrent(dpy, hdmi.egl, hdmi.egl, hdmi_ctx);
+	prog = glCreateProgram();
+	glAttachShader(prog, hdmi_shader(GL_VERTEX_SHADER, vs));
+	glAttachShader(prog, hdmi_shader(GL_FRAGMENT_SHADER, fs));
+	glBindAttribLocation(prog, 0, "pos");
+	glLinkProgram(prog);
+	glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+	glUseProgram(prog);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, quad);
+	glEnableVertexAttribArray(0);
+	glClearColor(0, 0, 0, 1);
+	return ok != 0;
+}
+
+/* The launcher's picture on the HDMI screen, scaled from its own 1024x768.
+ * SDL has presented it on the panel by now, so its drawing is flushed. */
+static void hdmi_show(void)
+{
+	EGLDisplay dpy  = eglGetCurrentDisplay();
+	EGLContext sdl  = eglGetCurrentContext();
+	EGLSurface draw = eglGetCurrentSurface(EGL_DRAW), read = eglGetCurrentSurface(EGL_READ);
+	static bool said;
+
+	if (!hdmi.up || !have_display) return;
+	eglMakeCurrent(dpy, hdmi.egl, hdmi.egl, hdmi_ctx);
+	glViewport(hdmi.x, hdmi.y, hdmi.w, hdmi.h);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glBindTexture(GL_TEXTURE_2D, hdmi_tex);
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+	eglSwapBuffers(dpy, hdmi.egl);
+	if (!hdmi_out_show(&hdmi) && !said) {
+		said = true;
+		fprintf(stderr, "video: HDMI: %s\n", strerror(errno));
+	}
+	eglMakeCurrent(dpy, draw, read, sdl);
+}
+
+/* The picture follows the plug. True when it moved, and has to be shown again.
+ * Diatom's port does the same while a game has the display. */
+static bool hdmi_follow(void)
+{
+	bool ask = hdmi_ask, was = hdmi.up, plugged;
+	EGLDisplay dpy = eglGetCurrentDisplay();
+	EGLContext sdl = eglGetCurrentContext();
+	EGLSurface draw = eglGetCurrentSurface(EGL_DRAW), read = eglGetCurrentSurface(EGL_READ);
+	const char *why = "no GL context";
+	EGLConfig config;
+
+	if (!have_display || !hdmi_gbm) return false;
+	hdmi_ask = false;
+	plugged = hdmi_plugged(ask);
+	if (hdmi.up && (!plugged || (ask && !hdmi_out_same(&hdmi)))) {
+		/* Whoever lit it: with no picture coming, it goes off */
+		hdmi.lit = true;
+		hdmi_out_close(&hdmi);
+		if (!plugged) fprintf(stderr, "video: HDMI unplugged; the panel again\n");
+	}
+	if (!plugged) {
+		hdmi_failed = false;
+	} else if (!hdmi.up && !hdmi_failed) {
+		EGLint id = 0, n = 0;
+
+		eglQueryContext(dpy, sdl, EGL_CONFIG_ID, &id);
+		{
+			const EGLint by_id[] = { EGL_CONFIG_ID, id, EGL_NONE };
+
+			eglChooseConfig(dpy, by_id, &config, 1, &n);
+		}
+		if (n == 1 && hdmi_out_open(&hdmi, drm_fd, hdmi_gbm, dpy, config,
+		                            TORTOS_SCREEN_W, TORTOS_SCREEN_H, &why) &&
+		    !hdmi_context(dpy, config, sdl)) {
+			eglMakeCurrent(dpy, draw, read, sdl);
+			hdmi_out_close(&hdmi);
+			why = "no GL context";
+		}
+		eglMakeCurrent(dpy, draw, read, sdl);
+		if (hdmi.up)
+			fprintf(stderr, "video: HDMI %dx%d at %u Hz, picture %dx%d\n",
+			        hdmi.mode.hdisplay, hdmi.mode.vdisplay, hdmi.mode.vrefresh,
+			        hdmi.w, hdmi.h);
+		else {
+			fprintf(stderr, "video: HDMI plugged in, not used: %s\n", why);
+			hdmi_failed = true;
+		}
+	}
+	if (ask || was != hdmi.up) panel_light();
+	return ask || was != hdmi.up;
+}
+
 /* Black around the picture, then the picture: 1024x768 down to 640x480, and on
  * a portrait panel, the RG ARC-D's, a quarter turn clockwise: the other way
  * from the Pixel 2's, though the two report the same rotation. */
@@ -127,6 +279,7 @@ static void show_screen(void)
 	SDL_RenderCopyEx(ren, screen_tex, NULL, &dest, panel_h > panel_w ? 90 : 0, NULL,
 	                 SDL_FLIP_NONE);
 	SDL_RenderPresent(ren);
+	hdmi_show();
 	SDL_SetRenderTarget(ren, screen_tex);
 }
 
@@ -151,11 +304,14 @@ void plat_present(void)
 	SDL_GetRenderDrawColor(ren, &r, &g, &b, &a);
 	if (!shown) {
 		take_from_splash();
+		have_display = hdmi_ask = true;
+		hdmi_follow();
 		show_screen();
 		show_screen();
 		signal_splash(SIGTERM);
 		shown = true;
 	} else {
+		if (hdmi_ask) hdmi_follow();
 		show_screen();
 	}
 	SDL_SetRenderDrawColor(ren, r, g, b, a);
@@ -163,9 +319,39 @@ void plat_present(void)
 
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 
+/* Which of SDL's displays is the panel. SDL has one for each connector with
+ * something on it, in the kernel's order, and HDMI comes before the panel. */
+static int panel_display(void)
+{
+	int fd, i, n = 0, at = -1, card;
+	char path[32];
+
+	if (SDL_GetNumVideoDisplays() < 2) return 0;
+	for (card = 0; card < 4 && at < 0; card++) {
+		drmModeRes *res;
+
+		snprintf(path, sizeof path, "/dev/dri/card%d", card);
+		if ((fd = open(path, O_RDWR | O_CLOEXEC)) < 0) continue;
+		res = drmModeGetResources(fd);
+		for (i = n = 0; res && i < res->count_connectors && at < 0; i++) {
+			drmModeConnector *c = drmModeGetConnectorCurrent(fd, res->connectors[i]);
+
+			if (c && c->connection == DRM_MODE_CONNECTED && c->count_modes) {
+				if (c->connector_type == DRM_MODE_CONNECTOR_DSI) at = n;
+				n++;
+			}
+			drmModeFreeConnector(c);
+		}
+		drmModeFreeResources(res);
+		close(fd);
+	}
+	return at < 0 || at >= SDL_GetNumVideoDisplays() ? 0 : at;
+}
+
 bool plat_video_init(void)
 {
 	SDL_DisplayMode mode;
+	int display;
 	SDL_SysWMinfo info;
 	SDL_RendererInfo ri;
 
@@ -180,13 +366,15 @@ bool plat_video_init(void)
 		fprintf(stderr, "video init: %s\n", SDL_GetError());
 		return false;
 	}
-	if (SDL_GetDesktopDisplayMode(0, &mode) != 0) {
+	display = panel_display();
+	if (SDL_GetDesktopDisplayMode(display, &mode) != 0) {
 		fprintf(stderr, "display mode: %s\n", SDL_GetError());
 		return false;
 	}
 	panel_w = mode.w;
 	panel_h = mode.h;
-	win = SDL_CreateWindow(OS_NAME, 0, 0, panel_w, panel_h,
+	win = SDL_CreateWindow(OS_NAME, SDL_WINDOWPOS_CENTERED_DISPLAY(display),
+	                       SDL_WINDOWPOS_CENTERED_DISPLAY(display), panel_w, panel_h,
 	                       SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_SHOWN);
 	if (!win) {
 		fprintf(stderr, "window: %s\n", SDL_GetError());
@@ -209,9 +397,10 @@ bool plat_video_init(void)
 	SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
 	SDL_VERSION(&info.version);
-	if (SDL_GetWindowWMInfo(win, &info) && info.subsystem == SDL_SYSWM_KMSDRM)
+	if (SDL_GetWindowWMInfo(win, &info) && info.subsystem == SDL_SYSWM_KMSDRM) {
 		drm_fd = info.info.kmsdrm.drm_fd;
-	else
+		hdmi_gbm = info.info.kmsdrm.gbm_dev;
+	} else
 		fprintf(stderr, "video: no DRM handle; games cannot take the display\n");
 
 	if (SDL_GetRendererInfo(ren, &ri) == 0)
@@ -224,6 +413,17 @@ bool plat_video_init(void)
 
 void plat_video_quit(void)
 {
+	/* HDMI off, unless a game has it, and the panel lit for whoever is next:
+	 * not when plat_backlight has turned it off, at power-off */
+	if (hdmi.up) {
+		hdmi.lit = have_display;
+		hdmi_out_close(&hdmi);
+		panel_light();
+	}
+	if (hdmi_ctx != EGL_NO_CONTEXT) eglDestroyContext(eglGetCurrentDisplay(), hdmi_ctx);
+	hdmi_ctx = EGL_NO_CONTEXT;
+	hdmi_gbm = NULL;
+	have_display = false;
 	if (screen_tex) { SDL_DestroyTexture(screen_tex); screen_tex = NULL; }
 	if (ren) { SDL_DestroyRenderer(ren); ren = NULL; }
 	if (win) { SDL_DestroyWindow(win); win = NULL; }
@@ -234,6 +434,7 @@ void plat_video_quit(void)
 /* Diatom is about to present: it cannot while this process holds master. */
 void device_display_release(void)
 {
+	have_display = false;
 	if (drm_fd >= 0) ioctl(drm_fd, PX_DRM_IOCTL_DROP_MASTER, 0);
 }
 
@@ -243,6 +444,10 @@ void device_display_take(void)
 {
 	if (drm_fd >= 0 && ioctl(drm_fd, PX_DRM_IOCTL_SET_MASTER, 0) != 0)
 		fprintf(stderr, "video: could not take the display back\n");
+	/* The next frame's mode-set puts it over the game's, and looks first at
+	 * what was plugged in or out meanwhile */
+	have_display = hdmi_ask = true;
+	hdmi.lit = false;
 }
 
 /* ---- input ----------------------------------------------------------------- */
@@ -655,6 +860,7 @@ void plat_input_poll(in_state *st)
 	}
 	/* Whoever pumps input owns the volume; see the Brick's file. */
 	plat_audio_jack_poll();
+	if (!hdmi_ask && hdmi_follow()) show_screen();
 	while (SDL_PollEvent(&e))
 		if (e.type == SDL_QUIT) st->quit_requested = true;
 	/* Function first, so one that went down before a volume key is seen
@@ -770,32 +976,30 @@ struct px_ctl_tlv {
 #define HP_ATT_BOTTOM 188
 #define VOL_MAX       PLAT_VOL_MAX
 
-/* A USB-C DAC's volume: a software one, "USB Playback Volume" on this card,
- * which plastron's ALSA config puts in front of the DAC (its pcm.usb), with
- * the DAC's own control set to full by the system when it appears. The DAC's
- * own comes and goes with it; this one is always here, so it is written with
- * every level, the codec's too, and plugging a DAC in needs nothing re-applied.
+/* The HDMI sound's volume: a software one, "HDMI Playback Volume" on this
+ * card, which plastron's ALSA config puts in front of the output (its
+ * pcm.hdmi), as HDMI has none of its own. This one is always here, so it is
+ * written with every level, the codec's too, and plugging a screen in needs
+ * nothing re-applied.
  *
  * 0-255 over -95.625 to 0 dB: 0.375 dB a step, the codec's step, so the
  * window is in the same units as the codec's. 0 is silence.
  *
- * The window is the EarPods' headphone window, a starting guess: the ear
- * sets it with a DAC playing, as it did the codec's. Diatom's Pixel port
- * writes the same control with the same numbers. Change one, change the
- * other, and asound.conf's min_dB with them. */
-#define USB_CTL        "USB Playback Volume"
-#define USB_RAW_MAX    255
-#define USB_DB_MIN     (-9562)   /* hundredths of a dB, as alsa-lib rounds -95.625 */
-#define USB_DB_STEP    37        /* and 0.375 */
-#define USB_ATT_TOP    11
-#define USB_ATT_BOTTOM 188
+ * The window is the speaker's: the top is all of it, for the screen's own
+ * volume to turn down. Diatom's port writes the same control with the same
+ * numbers. Change one, change the other, and asound.conf's min_dB with them. */
+#define HDMI_CTL        "HDMI Playback Volume"
+#define HDMI_RAW_MAX    255
+#define HDMI_DB_MIN     (-9562)   /* hundredths of a dB, as alsa-lib rounds -95.625 */
+#define HDMI_DB_STEP    37        /* and 0.375 */
+#define HDMI_ATT_TOP    0
+#define HDMI_ATT_BOTTOM 87
 
 /* sysfs, 0-1666, 0 dark. The kernel's own table, along the CIE 1931 curve, so
  * equal steps look equal and the rungs are evenly spaced. The floor is 6.7% of
  * full on the PWM, the Pixel 2's floor, not yet checked by eye here. Diatom's
  * port holds the same rungs; change one, change the other. */
 #define BACKLIGHT       "/sys/class/backlight/backlight/brightness"
-#define BACKLIGHT_POWER "/sys/class/backlight/backlight/bl_power"
 static const int bright_ladder[] = {
 	516, 621, 725, 830, 934, 1039, 1143, 1248, 1352, 1457, 1561, 1666
 };
@@ -866,10 +1070,10 @@ static void ctl_write(const char *name, long raw)
 		fprintf(stderr, "settings: mixer rejected '%s' = %ld\n", name, raw);
 }
 
-static long usb_raw(int v)
+static long hdmi_raw(int v)
 {
 	return v == 0 ? 0
-	     : USB_RAW_MAX - aout_level_to_raw(v, VOL_MAX, USB_ATT_TOP, USB_ATT_BOTTOM);
+	     : HDMI_RAW_MAX - aout_level_to_raw(v, VOL_MAX, HDMI_ATT_TOP, HDMI_ATT_BOTTOM);
 }
 
 static void apply_volume(int v)
@@ -883,16 +1087,16 @@ static void apply_volume(int v)
 	jack_was = hp;
 	cur_vol = v;
 	ctl_write(GAIN_CTL, raw);
-	ctl_write(USB_CTL, usb_raw(v));
+	ctl_write(HDMI_CTL, hdmi_raw(v));
 }
 
-/* alsa-lib makes the USB control itself the first time something plays
- * through a DAC, at 0 dB, the loudest there is. Made here first, before Muse
+/* alsa-lib makes the HDMI control itself the first time something plays
+ * through it, at 0 dB, the loudest there is. Made here first, before Muse
  * or a game can play, it is kept as it is, at the player's level. It has to
  * be the shape alsa-lib checks for, or it is replaced: two channels, 0-255,
  * and a dB scale. A control added by hand stays until the next boot, so a
  * restart finds it there. */
-static void usb_volume_create(void)
+static void hdmi_volume_create(void)
 {
 	struct px_ctl_elem_info info;
 	unsigned int tlv[6];
@@ -900,33 +1104,33 @@ static void usb_volume_create(void)
 	if (mixer_fd < 0) return;
 	memset(&info, 0, sizeof info);
 	info.id.iface = 2;                              /* SNDRV_CTL_ELEM_IFACE_MIXER */
-	snprintf((char *)info.id.name, sizeof info.id.name, "%s", USB_CTL);
+	snprintf((char *)info.id.name, sizeof info.id.name, "%s", HDMI_CTL);
 	if (ioctl(mixer_fd, PX_CTL_ELEM_INFO, &info) == 0) return;
 	info.type   = 2;                                /* SNDRV_CTL_ELEM_TYPE_INTEGER */
 	info.access = 0x3 | 0x20;                       /* READWRITE, TLV_WRITE */
 	info.count  = 2;
 	info.owner  = 1;                                /* one element, on adding */
-	info.value.integer.max = USB_RAW_MAX;
+	info.value.integer.max = HDMI_RAW_MAX;
 	if (ioctl(mixer_fd, PX_CTL_ELEM_ADD, &info) < 0) {
-		fprintf(stderr, "settings: could not add '%s'\n", USB_CTL);
+		fprintf(stderr, "settings: could not add '%s'\n", HDMI_CTL);
 		return;
 	}
 	tlv[0] = info.id.numid;
 	tlv[1] = 4 * sizeof tlv[0];
 	tlv[2] = 1;                                     /* SNDRV_CTL_TLVT_DB_SCALE */
 	tlv[3] = 2 * sizeof tlv[0];
-	tlv[4] = (unsigned int)USB_DB_MIN;
-	tlv[5] = USB_DB_STEP;
+	tlv[4] = (unsigned int)HDMI_DB_MIN;
+	tlv[5] = HDMI_DB_STEP;
 	if (ioctl(mixer_fd, PX_CTL_TLV_WRITE, tlv) < 0)
-		fprintf(stderr, "settings: no dB scale for '%s'\n", USB_CTL);
+		fprintf(stderr, "settings: no dB scale for '%s'\n", HDMI_CTL);
 	/* The kernel locks a control added by hand to whoever added it, for as
 	 * long as they hold the card open, and this holds it open for good: a
 	 * game's volume presses, written by Diatom, were refused until the menu
 	 * had the launcher write the level (seen 2026-10-05). */
 	if (ioctl(mixer_fd, PX_CTL_ELEM_UNLOCK, &info.id) < 0)
-		fprintf(stderr, "settings: could not unlock '%s'\n", USB_CTL);
+		fprintf(stderr, "settings: could not unlock '%s'\n", HDMI_CTL);
 	/* Added at 0, silence: the middle until a level is known. */
-	ctl_write(USB_CTL, usb_raw(VOL_MAX / 2));
+	ctl_write(HDMI_CTL, hdmi_raw(VOL_MAX / 2));
 }
 
 static void apply_brightness(int b)
@@ -965,16 +1169,18 @@ void plat_settings_init(void)
 	}
 	cur_vol    = v >= 0 ? clampi(v, 0, VOL_MAX)    : -1;
 	cur_bright = b >= 0 ? clampi(b, 0, BRIGHT_MAX) : BRIGHT_MAX / 2;
-	usb_volume_create();
+	hdmi_volume_create();
 	if (cur_vol >= 0) apply_volume(cur_vol);
 	apply_brightness(cur_bright);
 }
 
 /* Off and back on at the same level: bl_power, the backlight's own switch, so
- * the brightness is not touched. Muse's pocket lock. */
+ * the brightness is not touched. Muse's pocket lock. On is for when nothing is
+ * on HDMI. */
 void plat_backlight(bool on)
 {
-	write_file(BACKLIGHT_POWER, on ? "0\n" : "4\n");
+	light_wanted = on;
+	panel_light();
 }
 
 /* The windows differ by jack, so the level is re-applied when a plug goes in
@@ -989,6 +1195,33 @@ bool plat_headphones_present(void) { return jack_present() != 0; }
 
 /* The USB port is never a host here yet. */
 bool plat_usb_audio_present(void) { return false; }
+
+/* A screen on HDMI that takes sound: its EDID's CEA block says so, and the
+ * sound card is there, whose driver plastron loads after the codec's. A
+ * monitor without speakers of its own often says so too; that is what the
+ * Audio Output row's Speaker is for. The EDID is read from the screen when the
+ * picture goes to it, a moment after the plug, so it is looked at again for as
+ * long as there is none. */
+bool plat_hdmi_audio_present(void)
+{
+	static bool was, sound;
+	static unsigned len;
+	unsigned char e[512];
+	bool plugged = hdmi_plugged(false);
+	ssize_t n, b;
+	int fd;
+
+	if (plugged != was) { was = plugged; len = 0; sound = false; }
+	if (!plugged) return false;
+	if (!len && (fd = hdmi_sysfs("edid")) >= 0) {
+		n = read(fd, e, sizeof e);
+		close(fd);
+		len = n > 0 ? (unsigned)n : 0;
+		for (b = 128; b + 128 <= n; b += 128)
+			if (e[b] == 0x02 && (e[b + 3] & 0x40)) sound = true;
+	}
+	return sound && access("/proc/asound/HDMI", F_OK) == 0;
+}
 
 /* Files over the USB cable: plastron gives usb0 this address and hands the
  * computer one of its own (S40usbgadget). The link's carrier says whether a

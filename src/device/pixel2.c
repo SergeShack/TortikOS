@@ -807,6 +807,9 @@ bool plat_usb_audio_present(void)
 	return access("/proc/asound/card1/usbid", F_OK) == 0;
 }
 
+/* No HDMI port */
+bool plat_hdmi_audio_present(void) { return false; }
+
 /* Files over the USB cable: plastron gives usb0 this address and hands the
  * computer one of its own (S40usbgadget), so the screen shows the same thing
  * every time, cable in or not. Whether a computer is there is left to the

@@ -24,7 +24,7 @@ static void ck(int cond, const char *what)
 static aout_state st(aout_policy p, bool wired, const char *bt)
 {
 	aout_state s;
-	s.policy = p; s.wired = wired; s.usb = false; s.bt_sink = bt;
+	s.policy = p; s.wired = wired; s.usb = s.hdmi = false; s.bt_sink = bt;
 	return s;
 }
 
@@ -58,6 +58,34 @@ static void usb_dac(void)
 	ck(strcmp(aout_dest_name(AOUT_USB), aout_dest_name(AOUT_WIRED)) != 0 &&
 	   strcmp(aout_dest_name(AOUT_USB), aout_dest_name(AOUT_SPK)) != 0,
 	   "and the menu can tell it from the jack and the speaker");
+}
+
+/* A television: under headphones and a DAC, over a headset, and refused by the
+ * Speaker policy, which is the way back from a monitor that has no speaker. */
+static void hdmi(void)
+{
+	aout_state s;
+	int c;
+
+	printf("a screen on HDMI:\n");
+	s = st(AOUT_AUTO, false, BT); s.hdmi = true;
+	ck(aout_resolve(&s) == AOUT_HDMI, "wins over a headset and the speaker");
+	ck(!strcmp(aout_device(&s), AOUT_HDMI_DEVICE), "and sends the mixed hdmi device");
+	ck(aout_dest_of(&s, AOUT_HDMI_DEVICE) == AOUT_HDMI, "which reads back as HDMI");
+	ck(aout_dest_of(&s, BT) == AOUT_BT && aout_dest_of(&s, AOUT_USB_DEVICE) == AOUT_USB,
+	   "with the others still themselves");
+	ck(aout_shared(AOUT_HDMI) && aout_shared(AOUT_USB) && !aout_shared(AOUT_BT),
+	   "both players may have it at once, a headset not");
+	s = st(AOUT_AUTO, true, BT); s.hdmi = true;
+	ck(aout_resolve(&s) == AOUT_WIRED, "headphones win over it");
+	s = st(AOUT_AUTO, false, NULL); s.hdmi = s.usb = true;
+	ck(aout_resolve(&s) == AOUT_USB, "so does a DAC");
+	s = st(AOUT_SPEAKER, false, BT); s.hdmi = true;
+	ck(aout_resolve(&s) == AOUT_SPK, "Speaker refuses it");
+	ck(!strcmp(aout_dest_name(AOUT_HDMI), "hdmi"), "the menu names it");
+	for (c = 0; c < AOUT_CHANNELS_COUNT; c++)
+		ck(aout_channels_for((aout_channels)c, AOUT_HDMI) ==
+		   aout_channels_for((aout_channels)c, AOUT_SPK), "its channels are the speaker's");
 }
 
 /* The rule the whole feature is: wired > bluetooth > speaker. */
@@ -309,6 +337,7 @@ int main(void)
 	names();
 	channels();
 	usb_dac();
+	hdmi();
 	reapply_rule();
 	the_measured_case();
 	ladder();

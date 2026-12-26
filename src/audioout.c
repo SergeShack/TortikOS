@@ -11,6 +11,7 @@ aout_dest aout_resolve(const aout_state *s)
 	 * a headset that is merely connected has not said anything at all. */
 	if (s->usb)   return AOUT_USB;
 	if (s->wired) return AOUT_WIRED;
+	if (s->policy == AOUT_AUTO && s->hdmi) return AOUT_HDMI;
 	if (s->policy == AOUT_AUTO && s->bt_sink && s->bt_sink[0]) return AOUT_BT;
 	return AOUT_SPK;
 }
@@ -22,6 +23,7 @@ const char *aout_device(const aout_state *s)
 	switch (aout_resolve(s)) {
 	case AOUT_BT:  return s->bt_sink;
 	case AOUT_USB: return AOUT_USB_DEVICE;
+	case AOUT_HDMI: return AOUT_HDMI_DEVICE;
 	default:       return "";
 	}
 }
@@ -33,19 +35,23 @@ const char *aout_policy_name(aout_policy p)
 
 const char *aout_dest_name(aout_dest d)
 {
-	return d == AOUT_USB ? "usb" : d == AOUT_BT ? "bluetooth"
+	return d == AOUT_HDMI ? "hdmi" : d == AOUT_USB ? "usb" : d == AOUT_BT ? "bluetooth"
 	     : d == AOUT_WIRED ? "wired" : "speaker";
 }
 
 aout_dest aout_dest_of(const aout_state *s, const char *dev)
 {
 	if (!dev || !dev[0]) return s->wired ? AOUT_WIRED : AOUT_SPK;
-	return strcmp(dev, AOUT_USB_DEVICE) ? AOUT_BT : AOUT_USB;
+	if (!strcmp(dev, AOUT_USB_DEVICE))  return AOUT_USB;
+	if (!strcmp(dev, AOUT_HDMI_DEVICE)) return AOUT_HDMI;
+	return AOUT_BT;
 }
+
+bool aout_shared(aout_dest d) { return d != AOUT_BT; }
 
 aout_channels aout_channels_for(aout_channels chosen, aout_dest d)
 {
-	if (d == AOUT_SPK && (chosen == AOUT_MONO_LEFT || chosen == AOUT_MONO_RIGHT))
+	if ((d == AOUT_SPK || d == AOUT_HDMI) && (chosen == AOUT_MONO_LEFT || chosen == AOUT_MONO_RIGHT))
 		return AOUT_MONO;
 	return chosen;
 }

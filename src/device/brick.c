@@ -853,6 +853,9 @@ bool plat_usb_audio_present(void)
 	return access("/proc/asound/card1/usbid", F_OK) == 0;
 }
 
+/* No HDMI port */
+bool plat_hdmi_audio_present(void) { return false; }
+
 /* Files over the USB cable while a computer has the Brick on it, Down To The
  * Wire as on the Pixel 2, and over Wi-Fi by Over The Hare otherwise. A
  * computer is one that has brought up the cable's network link (its carrier):
@@ -1136,6 +1139,7 @@ bool plat_mute_poll(bool own_volume) { (void)own_volume; return false; }
 bool plat_muted(void) { return false; }
 bool plat_headphones_present(void) { return false; }
 bool plat_usb_audio_present(void) { return false; }
+bool plat_hdmi_audio_present(void) { return false; }
 bool plat_cable_link(char *addr, size_t n)
 {
 	(void)addr; (void)n;

@@ -2130,6 +2130,7 @@ static aout_state aout_now(void)
 	s.policy  = g_aout_policy;
 	s.wired   = plat_headphones_present();
 	s.usb     = plat_usb_audio_present();
+	s.hdmi    = plat_hdmi_audio_present();
 	s.bt_sink = aout_bt_sink();
 	return s;
 }
@@ -2149,10 +2150,9 @@ static aout_dest aout_actual(const aout_state *s)
 	/* Muse holding the headset is where the sound is, whatever Diatom says:
 	 * Diatom was moved off it to let Muse have it. */
 	if (musec_heard() && muse[0] && strcmp(muse, "default"))
-		return strcmp(muse, AOUT_USB_DEVICE) ? AOUT_BT : AOUT_USB;
+		return aout_dest_of(s, muse);
 	if (!plat_resident_audio(at, sizeof at)) return aout_resolve(s);
-	if (at[0]) return strcmp(at, AOUT_USB_DEVICE) ? AOUT_BT : AOUT_USB;
-	return s->wired ? AOUT_WIRED : AOUT_SPK;
+	return aout_dest_of(s, at);
 }
 
 /* SETAUDIO, after which Diatom's last report no longer counts until it has
@@ -2390,10 +2390,10 @@ static void aout_apply(bool force)
 	 * are already on. */
 	bool        fresh = out[0] && g_bt_link[0] && strcmp(g_bt_link, link_seen);
 
-	/* A USB-C DAC is mixed (the system's "usb" device), so it is not handed
-	 * over: Diatom and Muse both have it at once, as both have the codec, and
+	/* A USB-C DAC and HDMI are mixed (the system's "usb" and "hdmi"), so they
+	 * are not handed over: Diatom and Muse both have one at once, as both have the codec, and
 	 * the headset's volume has nothing to follow. */
-	if (aout_resolve(&s) == AOUT_USB) {
+	if (out[0] && aout_shared(aout_resolve(&s))) {
 		link_seen[0] = '\0';
 		aout_tell_diatom(&s, out, force, false);
 		musec_sink(out);
