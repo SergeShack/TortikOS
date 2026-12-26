@@ -196,6 +196,7 @@ than any one console:
 | **Box Art** | fetch what the whole library is missing |
 | **Cheevos** | the RetroAchievements account, or `sign in` |
 | **ScreenScraper** | the account that brings covers with each game's year, genre and synopsis, `sign in`, or `not in this build` |
+| **Analog Sticks** | on a device with sticks of its own: calibration, dead zones, a test and factory settings |
 | **Controls** | every button and what it does, a page per place |
 | **System Update** | `up to date`, or the version that's out - see [Updating](#updating). At the top of the menu while an update waits |
 | **About TortOS** | version, address, battery, uptime |

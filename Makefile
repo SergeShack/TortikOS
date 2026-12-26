@@ -20,7 +20,7 @@ CHECKS = check-cheevos check-hare check-httpd check-idle check-rahash \
          check-raset check-xfer check-menus check-artscrape check-artrun check-audioout \
          check-db check-stats check-sort check-bt check-ss \
          check-muselib check-tags check-epub check-readpage check-musequeue check-museart check-controls check-logpack \
-         check-clock check-update check-release
+         check-clock check-update check-release check-sticks
 
 check:
 	@fail=0; for c in $(CHECKS); do \
@@ -131,6 +131,16 @@ build-native/audioout-check: tools/audioout-check.c src/audioout.c \
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/audioout-check.c src/audioout.c
+
+# The analog sticks: calibration, dead zones and the rows that set them.
+check-sticks: build-native/sticks-check
+	@./build-native/sticks-check
+
+build-native/sticks-check: tools/sticks-check.c src/sticks.c src/sticks.h \
+                          src/stick.h src/menu.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/sticks-check.c src/sticks.c -lm
 
 # What MENU > Controls says: every button on exactly one page, and rows short
 # enough to sit still. The page is the device's own copy of the controls list,

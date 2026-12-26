@@ -710,6 +710,16 @@ static void radio_less(void)
 	   pm[0] == PM_STATS && !strcmp(rows[0].label, "Play Time"),
 	   "and the list names the rows the build drew, first to last");
 
+	/* The RG ARC-D: a d-pad and no sticks. */
+	u.no_wifi = u.no_bt = false;
+	u.no_sticks = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	k = sys_menu_tortos_rows(&u, pm);
+	ck(n == k && n == PM_ROWS - 1 && !has_label(rows, n, "Analog Sticks"),
+	   "no sticks, no row to calibrate them");
+	u.no_wifi = u.no_bt = true;
+	u.no_sticks = false;
+
 	/* The GKD Pixel 2: no radio, and its files go over the USB cable. */
 	u.cable_xfer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
