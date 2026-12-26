@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <time.h>
 
+#include "stick.h"
+
 /* Everything that knows which device it is running on sits behind this file:
  * the display, the buttons, the panel backlight, the codec, the battery, and
  * the pipe to the resident emulator. The rest of TortOS talks to this file and
@@ -163,6 +165,9 @@ void plat_resident_quiet(bool on);
  * 0 none, 1 steady, 2 blinking. Sent like quiet: on a change, and before
  * every RUN. */
 void plat_resident_low_battery(int level);
+/* Whether a gamepad is player 2 - Diatom's PLAYER2 - or plays beside the
+ * device's own buttons as player 1. */
+void plat_resident_player2(bool on);
 /* Which ears hear what - Diatom's CHANNELS: "stereo", "mono", "left" or
  * "right", already decided for where Diatom's sound goes (src/audioout.h).
  * Sent like quiet: on a change, and before every RUN. */
@@ -330,6 +335,10 @@ int plat_battery_empty_mv(void);
 bool plat_has_wifi(void);
 bool plat_has_bluetooth(void);
 
+/* How many gamepads are connected, beside the device's own buttons. 0 on a
+ * device that takes none. */
+int plat_gamepads(void);
+
 /* Whether a headset's volume is turned down by this side, in software
  * (bluez-alsa's soft volume), rather than by the headset itself. The 0..127
  * that goes to the headset's mixer control is then a loudness, 10 dB for each
@@ -345,6 +354,14 @@ bool plat_brightness_on_volume(void);
  * flashing the level there outside a game (the Pixel 2's four side lights,
  * which plastron's gauge drives). What MENU > Controls says. */
 bool plat_battery_lights(void);
+
+/* The device's own two analog sticks, left then right (src/stick.h): as they
+ * come, uncalibrated. False on a device without them. */
+bool plat_sticks(stick_cal as_it_comes[2]);
+/* What they read now, by stick and axis */
+bool plat_sticks_raw(int raw[2][2]);
+/* What the left one goes by from now on as these menus' d-pad */
+void plat_sticks_use(const stick_cal cal[2]);
 
 /* Date & Time (src/clock.h). Set the clock to `t`, and the hardware clock with
  * it, which keeps the time while the device is off: the Pixel 2 has nothing

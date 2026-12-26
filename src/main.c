@@ -20,6 +20,7 @@
 #include "bt_menu.h"
 #include "db.h"
 #include "stats.h"
+#include "sticks.h"
 #include "sort.h"
 #include "coverflow.h"
 #include "library.h"
@@ -1601,6 +1602,56 @@ static void auto_off_save(int seconds)
 /* Defined with the Wi-Fi screen it began in, and used here because signing in
  * and syncing are the other two things that make the player wait. */
 static void wait_panel(app *a, const char *heading, const char *msg);
+
+/* ---- the analog sticks' settings ---- */
+
+/* Per device, like the volume: they are this handheld's sticks. "stick.left"
+ * and "stick.right" are stick_format's text, absent for one as it comes. */
+static bool      g_sticks_have;
+static stick_cal g_sticks_new[2];    /* as they come */
+static sticks_ui g_sticks;
+
+/* What these menus and Diatom go by. Diatom reads the file when a game starts
+ * and when the game's menu closes. */
+static void sticks_tell(void)
+{
+	FILE *f;
+
+	plat_sticks_use(g_sticks.cal);
+	if (!(f = fopen(STICK_FILE ".new", "w"))) return;
+	for (int s = 0; s < 2; s++) {
+		char t[96];
+
+		stick_format(&g_sticks.cal[s], g_sticks.calibrated[s], t, sizeof t);
+		fprintf(f, "%s %s\n", s ? "right" : "left", t);
+	}
+	if (fclose(f) == 0) rename(STICK_FILE ".new", STICK_FILE);
+	else remove(STICK_FILE ".new");
+}
+
+static void sticks_load(void)
+{
+	char t[96];
+
+	if (!(g_sticks_have = plat_sticks(g_sticks_new))) return;
+	for (int s = 0; s < 2; s++) {
+		db_get_str(db_dev(), s ? "stick.right" : "stick.left", t, sizeof t, "");
+		g_sticks.cal[s] = g_sticks_new[s];
+		g_sticks.calibrated[s] = stick_parse(t, &g_sticks.cal[s]);
+	}
+	sticks_tell();
+}
+
+static void sticks_save(void)
+{
+	char t[96];
+
+	for (int s = 0; s < 2; s++) {
+		stick_format(&g_sticks.cal[s], g_sticks.calibrated[s], t, sizeof t);
+		db_set_str(db_dev(), s ? "stick.right" : "stick.left", t);
+	}
+	sticks_tell();
+}
 
 /* Pull down what the account already holds for the loaded game, and mark
  * those earned locally so they are not watched, not re-announced, and not
@@ -5042,6 +5093,7 @@ static int menu_build(app *a, screen_id screen, int sys,
 	u.games = screen == SCREEN_GAMES;
 	u.no_wifi = !plat_has_wifi();
 	u.no_bt   = !plat_has_bluetooth();
+	u.no_sticks = !g_sticks_have;
 	u.cable_xfer = plat_cable_link(NULL, 0);
 	up_known();
 	u.update_waiting = g_up_state == UPDATE_WAITING;
@@ -8367,6 +8419,218 @@ static void clock_screen(app *a)
 	menu_run(a, &st, clock_build, clock_key, &c);
 }
 
+/* ---------- the analog sticks (src/sticks.h) ------------------------------- */
+
+static void draw_disc(SDL_Renderer *r, int cx, int cy, int rad, SDL_Color c)
+{
+	ui_round_rect(r, &(SDL_Rect){ cx - rad, cy - rad, rad * 2, rad * 2 }, rad, c);
+}
+
+/* Both sticks, side by side on a menu's panel. With `m` it is a calibration:
+ * a stick is drawn as it comes, and the marks around it light as it gets there.
+ * Without, a test: the center dead zone is the darker middle, the edge's is
+ * outside the thin ring, and the numbers are what a game gets. */
+static void sticks_draw(app *a, const char *heading, const char *what, const char *keys,
+                        const stick_cal cal[2], const int raw[2][2],
+                        const stick_measure *m, unsigned now)
+{
+	const SDL_Color well = { 38, 42, 56, 255 }, dead = { 20, 22, 31, 255 };
+	const SDL_Color cyan = { UI_CYAN_R, UI_CYAN_G, UI_CYAN_B, 255 };
+	TTF_Font *fm = ui_font(UI_F_MENU), *fh = ui_font(UI_F_LABEL);
+	int pad = menu_pad(), line = ui_font_line(UI_F_MENU), rad = 118, mark = 7;
+	int head = ui_font_line(UI_F_LABEL) + pad, s, k;
+	SDL_Rect p;
+
+	p.w = menu_std_width(a) + pad * 2;
+	p.h = head + pad + line * 4 + (rad + mark * 3) * 2 + pad;
+	p.x = (TORTOS_SCREEN_W - p.w) / 2;
+	p.y = (TORTOS_SCREEN_H - p.h) / 2;
+
+	SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(a->r, 0, 0, 0, 120);
+	SDL_RenderFillRect(a->r, NULL);
+	ui_glow(a->r, &p, MENU_ACCENT, 60, 1.5f);
+	ui_panel(a->r, &p, MENU_RADIUS, MENU_ACCENT);
+	ui_text(a->r, fh, heading, p.x + p.w / 2, p.y + pad * 2 / 3, 0, UI_TEXT);
+	ui_text(a->r, fm, what, p.x + p.w / 2, p.y + head + pad / 3, 0, UI_TEXT_SOFT);
+
+	for (s = 0; s < 2; s++) {
+		int cx = p.x + p.w * (s ? 3 : 1) / 4;
+		int cy = p.y + head + pad / 3 + line + pad / 2 + rad + mark * 3;
+		float x = stick_axis_unit(&cal[s].a[0], raw[s][0]);
+		float y = stick_axis_unit(&cal[s].a[1], raw[s][1]);
+		float len = sqrtf(x * x + y * y), v[2];
+		char t[48];
+
+		stick_apply(&cal[s], raw[s][0], raw[s][1], v);
+		if (m) {
+			for (k = 0; k < SC_SECTORS; k++) {
+				double at = k * 2.0 * M_PI / SC_SECTORS;
+				float lit = m->step == SC_REST ? 0.0f
+				          : (float)m->laps[s][k] / SC_LAPS;
+
+				draw_disc(a->r, cx + (int)lround(cos(at) * (rad + mark * 2)),
+				          cy + (int)lround(sin(at) * (rad + mark * 2)), mark,
+				          col_mix(well, cyan, lit));
+			}
+			draw_disc(a->r, cx, cy, rad, well);
+			snprintf(t, sizeof t, "%s  %d%%", s ? "Right" : "Left",
+			         (int)(sc_progress(m, s, now) * 100.0f));
+		} else {
+			draw_disc(a->r, cx, cy, rad, well);
+			draw_disc(a->r, cx, cy, rad * (100 - cal[s].edge) / 100, UI_TEXT_DIM);
+			draw_disc(a->r, cx, cy, rad * (100 - cal[s].edge) / 100 - 2, well);
+			draw_disc(a->r, cx, cy, rad * cal[s].center / 100, dead);
+			snprintf(t, sizeof t, "%s  %d, %d", s ? "Right" : "Left",
+			         (int)lroundf(v[0] * 100.0f), (int)lroundf(v[1] * 100.0f));
+		}
+		/* A corner is further than the edge; the dot stays on its circle */
+		if (len > 1.0f) { x /= len; y /= len; }
+		draw_disc(a->r, cx + (int)lroundf(x * rad), cy + (int)lroundf(y * rad), 14,
+		          m || v[0] != 0.0f || v[1] != 0.0f ? cyan : UI_TEXT_SOFT);
+		ui_text(a->r, fm, t, cx, cy + rad + mark * 3 + pad / 3, 0, UI_TEXT);
+	}
+	ui_text(a->r, fm, keys, p.x + p.w / 2, p.y + p.h - pad - line, 0, UI_TEXT_DIM);
+}
+
+/* What every screen here does with a frame's buttons. False: leave it. */
+static bool sticks_keys(app *a)
+{
+	plat_input_poll(&a->in);
+	if (a->in.quit_requested) { a->running = false; return false; }
+	if (a->in.pressed[IN_POWER] || idle_due(a)) { power_off(a); return false; }
+	if (menu_leaving(a)) return false;
+	if (in_repeat(&a->in, IN_VOLUP))    plat_volume_nudge(+1);
+	if (in_repeat(&a->in, IN_VOLDN))    plat_volume_nudge(-1);
+	if (in_repeat(&a->in, IN_BRIGHTUP)) plat_brightness_nudge(+1);
+	if (in_repeat(&a->in, IN_BRIGHTDN)) plat_brightness_nudge(-1);
+	return true;
+}
+
+static const char *sticks_what(const stick_measure *m)
+{
+	return !m ? "Move the sticks"
+	     : m->step == SC_REST ? "Let go of both sticks"
+	                          : "Roll both sticks around the edge";
+}
+
+static const char *sticks_can(const stick_measure *m)
+{
+	return !m ? "B: back"
+	     : sc_stick_done(m, 0) ? "A: save the left only   B: cancel"
+	     : sc_stick_done(m, 1) ? "A: save the right only   B: cancel" : "B: cancel";
+}
+
+/* The test, or with `m` the calibration. True when a calibration ended with
+ * something measured: both sticks, or one and A for a player whose other stick
+ * won't go round. */
+static bool sticks_live(app *a, stick_measure *m)
+{
+	const stick_cal *cal = m ? g_sticks_new : g_sticks.cal;
+	int raw[2][2];
+	bool got = false;
+
+	if (m) sc_begin(m, g_sticks_new);
+	while (!got && !want_quit && a->running) {
+		unsigned now;
+
+		if (!sticks_keys(a)) return false;
+		if (!plat_sticks_raw(raw)) return false;
+		now = plat_now_ms();
+		if (m) {
+			sc_sample(m, raw, now);
+			got = m->step == SC_DONE || (a->in.pressed[IN_ACCEPT] &&
+			      (sc_stick_done(m, 0) || sc_stick_done(m, 1)));
+		}
+		tick_tint(a);
+		draw_shelf(a);
+		sticks_draw(a, m ? "Calibrate" : "Test Sticks", sticks_what(m), sticks_can(m),
+		            cal, raw, m, now);
+		plat_draw_osd(a->r);
+		plat_present();
+		SDL_Delay(8);
+	}
+	return got;
+}
+
+static int sticks_rows(void *ctx, menu_row *rows, int max, const char **heading)
+{
+	(void)ctx;
+	*heading = "Analog Sticks";
+	return sticks_build(&g_sticks, rows, max);
+}
+
+static menu_result sticks_key(app *a, void *ctx, in_button key, int sel)
+{
+	(void)ctx;
+	if (key == IN_LEFT || key == IN_RIGHT) {
+		if (sticks_step(&g_sticks, sel, key == IN_RIGHT ? 1 : -1) >= 0) sticks_save();
+		return MENU_STAY;
+	}
+	if (key != IN_ACCEPT) return MENU_STAY;
+	if (sel == ST_TEST) {
+		sticks_live(a, NULL);
+	} else if (sel == ST_CALIBRATE) {
+		stick_measure m;
+
+		if (sticks_live(a, &m)) {
+			for (int s = 0; s < 2; s++)
+				if (sc_result(&m, s, &g_sticks.cal[s])) g_sticks.calibrated[s] = true;
+			sticks_save();
+		}
+	} else if (sel == ST_RESET &&
+	           confirm_panel(a, "Analog Sticks", "Back to factory settings?", "Reset")) {
+		memcpy(g_sticks.cal, g_sticks_new, sizeof g_sticks.cal);
+		g_sticks.calibrated[0] = g_sticks.calibrated[1] = false;
+		sticks_save();
+	}
+	/* The stick was moving: nothing it did there is a press here */
+	plat_input_flush();
+	memset(&a->in, 0, sizeof a->in);
+	return MENU_STAY;
+}
+
+static void sticks_screen(app *a)
+{
+	menu_style st = { .fixed_w = menu_std_width(a), .accent = MENU_ACCENT };
+
+	menu_run(a, &st, sticks_rows, sticks_key, NULL);
+}
+
+/* --sticks: sticks made up, as the build machine has none */
+static void sticks_shot(app *a, int which)
+{
+	static const int raw[2][2] = { { 720, 300 }, { 540, 530 } };
+	stick_measure m;
+	int s, k;
+
+	for (s = 0; s < 2; s++) {
+		g_sticks_new[s] = (stick_cal){ { stick_axis_range(15, 1023), stick_axis_range(15, 1023) },
+		                               STICK_CENTER_DEF, STICK_EDGE_DEF };
+		g_sticks.cal[s] = g_sticks_new[s];
+	}
+	if (which == 0) {
+		menu_row rows[ST_ROWS];
+		int n = sticks_build(&g_sticks, rows, ST_ROWS);
+
+		SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
+		SDL_SetRenderDrawColor(a->r, 0, 0, 0, 120);
+		SDL_RenderFillRect(a->r, NULL);
+		menu_draw(a, "Analog Sticks", rows, n, 0, menu_std_width(a), MENU_ACCENT);
+		return;
+	}
+	sc_begin(&m, g_sticks_new);
+	if (which == 3) {
+		m.step = SC_TURN;
+		for (k = 0; k < SC_SECTORS; k++) {
+			m.laps[0][k] = SC_LAPS;
+			m.laps[1][k] = k < 9 ? 1 + (k < 4) : 0;
+		}
+	}
+	sticks_draw(a, which == 1 ? "Test Sticks" : "Calibrate", sticks_what(which == 1 ? NULL : &m),
+	            sticks_can(which == 1 ? NULL : &m), g_sticks.cal, raw, which == 1 ? NULL : &m, 0);
+}
+
 static void tortos_menu_draw(app *a, int sel)
 {
 	menu_row rows[MENU_MAX_ROWS];
@@ -8532,6 +8796,7 @@ static menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	 * fewer of them, and the same list the build used says which is which. */
 	{
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
+		               .no_sticks = !g_sticks_have,
 		               .update_waiting = (up_known(), g_up_state == UPDATE_WAITING),
 		               .cable_xfer = plat_cable_link(NULL, 0) };
 		pm_row ids[PM_ROWS];
@@ -8622,6 +8887,7 @@ static menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	case PM_BT:           bt_screen(a); break;
 	case PM_CLOCK:        clock_screen(a); break;
 	case PM_STATS:        if (stats_screen(a)) return MENU_DONE; break;
+	case PM_STICKS:       sticks_screen(a); break;
 	case PM_CONTROLS:     controls_screen(a); break;
 	case PM_UPDATE:       update_screen(a); break;
 	case PM_ABOUT:        about_screen(a); break;
@@ -8963,9 +9229,28 @@ static void gm_cycle_display(app *a, int d)
 	plat_resident_sync_rect(150);
 }
 
+/* A gamepad is player 2, or it plays beside the device's own buttons. One
+ * setting for every console that had a second pad, kept across games. */
+static bool g_player2;
+
+/* The running game's console: the owner's, as from Favorites */
+static const char *gm_tag(app *a)
+{
+	int o = shelf_owner(a, a->sys_cursor, a->view[a->sys_cursor].cursor);
+
+	return a->sys.systems[o].tag;
+}
+
+static void gm_toggle_pad(app *a)
+{
+	g_player2 = !g_player2;
+	db_set_int(db_dev(), "player2", g_player2);
+	plat_resident_player2(g_player2 && gm_two_players(gm_tag(a)));
+}
+
 /* What the in-game menu needs from the app, handed to gm_rows to become rows.
- * Same split as everywhere else. */
-static int gm_build(app *a, menu_row *out, gm_bufs *b)
+ * Same split as everywhere else. `pads` is how many gamepads there are. */
+static int gm_build(app *a, menu_row *out, gm_bufs *b, int pads)
 {
 	gm_ui u;
 
@@ -8976,6 +9261,8 @@ static int gm_build(app *a, menu_row *out, gm_bufs *b)
 	u.earned = chv_earned();
 	u.total  = chv_count();
 	u.disc   = plat_resident_disc(&u.discs);
+	u.pad    = pads > 0 && gm_two_players(gm_tag(a));
+	u.player2 = g_player2;
 	return gm_rows(&u, out, b);
 }
 
@@ -11492,7 +11779,8 @@ static int gm_width(app *a)
 	gm_bufs b;
 	int w = 0, k, n;
 
-	n = gm_build(a, rows, &b);
+	/* As if with a gamepad: one can be switched on while the menu is open */
+	n = gm_build(a, rows, &b, 1);
 	for (k = 0; k < DMODE_COUNT; k++) {
 		int mw;
 		rows[GM_DISPLAY].value = DMODES[k].label;
@@ -11519,7 +11807,7 @@ static int gm_menu_build(void *ctx, menu_row *rows, int max,
 
 	(void)max;
 	*heading = NULL;       /* no title: the game behind it is the title */
-	return gm_build(c->a, rows, &c->bufs);
+	return gm_build(c->a, rows, &c->bufs, plat_gamepads());
 }
 
 /* The paused game, not the shelf. Diatom reports its rect with every DISPLAY
@@ -11554,6 +11842,10 @@ static menu_result gm_power(app *a, void *ctx)
 static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 {
 	gm_ctx *c = ctx;
+	int discs;
+
+	plat_resident_disc(&discs);
+	sel = gm_row_at(sel, discs);
 
 	/* Applied to the running game at once, not on resume: the whole point of
 	 * this row being here rather than on the shelf is judging the mode against
@@ -11571,6 +11863,10 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 
 		if (n > 1)
 			plat_resident_set_disc((d - 1 + (key == IN_LEFT ? n - 1 : 1)) % n + 1);
+		return MENU_STAY;
+	}
+	if (sel == GM_PAD && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
+		gm_toggle_pad(a);
 		return MENU_STAY;
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;
@@ -11921,6 +12217,9 @@ static void launch(app *a)
 	plat_resident_quiet(musec_playing());
 	/* And whether the battery is low, so the disc is over its first frame. */
 	plat_resident_low_battery(battery_level());
+	/* And who a gamepad is: never player 2 where there was no second pad, or
+	 * it would do nothing there. */
+	plat_resident_player2(g_player2 && gm_two_players(s->tag));
 
 	/* A game resumed at boot waited 71 and 47 ms for the resident on the
 	 * Pixel 2 (2026-10-05, a DAC plugged in), where it had been falling back
@@ -13417,6 +13716,8 @@ static int shot_info;
  * --screen asked for: the page follows UI Direction, so this is the only way
  * to look at all three without setting the device three times. */
 static int shot_controls = -1;
+/* --sticks [0-3]: the menu, the test, and calibration's two steps */
+static int shot_sticks = -1;
 static int shot_art;
 static const char *shot_art_now = "Legend of Zelda, The - A Link to the Past (USA)";
 static int shot_hare;
@@ -13714,7 +14015,7 @@ static void take_shot(app *a)
 	/* An empty card's welcome, as render draws it, on its own: the device
 	 * shows it only on the shelf, never under another screen */
 	if (a->sys.count <= 0 && !shot_menu && !shot_slots && !shot_kb && !shot_wait &&
-	    !shot_info && shot_controls < 0 && shot_np < 0 && !shot_art && !shot_hare &&
+	    !shot_info && shot_controls < 0 && shot_sticks < 0 && shot_np < 0 && !shot_art && !shot_hare &&
 	    !shot_syn && !shot_cheevos)
 		welcome_draw(a);
 	if (shot_menu) tortos_menu_draw(a, shot_menu_sel);
@@ -13754,6 +14055,7 @@ static void take_shot(app *a)
 		SDL_RenderFillRect(a->r, NULL);
 		menu_draw(a, head, rows, n, -1, menu_std_width(a), MENU_ACCENT);
 	}
+	if (shot_sticks >= 0) sticks_shot(a, shot_sticks);
 	if (shot_np >= 0) np_shot(a);
 	if (shot_art)
 		art_preview(a, shot_art_now, "4 of 10 systems",
@@ -13958,6 +14260,11 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--wait") && i + 1 < argc) {
 			shot_wait = argv[++i];
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_wait_msg = argv[++i];
+		}
+		else if (!strcmp(argv[i], "--sticks")) {
+			shot_sticks = 0;
+			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '3')
+				shot_sticks = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--notice") && i + 1 < argc) {
 			shot_notice = argv[++i];
@@ -14315,6 +14622,8 @@ int main(int argc, char *argv[])
 		a.auto_off = auto_off_load();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
+		g_player2 = db_get_int(db_dev(), "player2", 0) != 0;
+		sticks_load();
 
 		snprintf(cp, sizeof cp, "%s/cacert.pem", P_ROOT);
 		net_set_ca_path(cp);

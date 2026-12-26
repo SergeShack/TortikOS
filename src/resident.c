@@ -32,6 +32,8 @@ static int    d_pend_bri = -1, d_pend_bri_n;      /* EXIT hands levels back  */
  * told. -1 is "never told", which a new connection is. */
 static int    d_quiet, d_quiet_said = -1;
 static int    d_lowbat, d_lowbat_said = -1;
+/* And its PLAYER2 */
+static int    d_two, d_two_said = -1;
 /* Diatom's CHANNELS, the same way: what the launcher wants, and what this
  * connection was last told, "" being never. */
 static char   d_chan[8] = "stereo", d_chan_said[8];
@@ -154,6 +156,7 @@ static bool dconnect(void)
 	d_audio_dev[0] = '\0';
 	d_quiet_said = -1;
 	d_lowbat_said = -1;
+	d_two_said = -1;
 	d_chan_said[0] = '\0';
 	d_generation++;
 
@@ -308,6 +311,9 @@ bool plat_resident_send(const char *tag, const char *core, const char *rom,
 		 * a game started on a low battery shows it from its first frame. */
 		if (dsend("SETLOWBATTERY\ton=%d\tblink=%d", d_lowbat > 0, d_lowbat == 2))
 			d_lowbat_said = d_lowbat;
+		/* The second player before RUN as well: the core is given its pads
+		 * as the game loads. */
+		if (dsend("SETPLAYER2\ton=%d", d_two)) d_two_said = d_two;
 
 		/* console and cheevos on RUN rather than after it, so a set is
 		 * watched from the first frame - an achievement can fire in the
@@ -395,6 +401,14 @@ void plat_resident_low_battery(int level)
 	if (dsock >= 0 && d_lowbat != d_lowbat_said &&
 	    dsend("SETLOWBATTERY\ton=%d\tblink=%d", d_lowbat > 0, d_lowbat == 2))
 		d_lowbat_said = d_lowbat;
+}
+
+void plat_resident_player2(bool on)
+{
+	d_two = on;
+	/* Only over a connection that exists, as quiet: the next RUN sends it. */
+	if (dsock >= 0 && d_two != d_two_said && dsend("SETPLAYER2\ton=%d", d_two))
+		d_two_said = d_two;
 }
 
 void plat_resident_channels(const char *mode)

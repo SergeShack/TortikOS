@@ -1208,6 +1208,7 @@ void plat_brightness_set(int level)
 /* Both radios are on the Brick's board: the xradio chip carries Wi-Fi and
  * Bluetooth. */
 bool plat_has_wifi(void)      { return true; }
+int plat_gamepads(void) { return 0; }
 bool plat_has_bluetooth(void) { return true; }
 bool plat_bt_soft_volume(void) { return false; }
 
@@ -1300,3 +1301,8 @@ bool plat_battery_mv(int *mv)
  * minutes. */
 int plat_battery_critical_mv(void) { return 3310; }
 int plat_battery_empty_mv(void)    { return 3270; }
+
+/* No sticks */
+bool plat_sticks(stick_cal as_it_comes[2]) { (void)as_it_comes; return false; }
+bool plat_sticks_raw(int raw[2][2]) { (void)raw; return false; }
+void plat_sticks_use(const stick_cal cal[2]) { (void)cal; }

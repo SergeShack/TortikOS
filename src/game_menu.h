@@ -103,9 +103,12 @@ int gi_rows(menu_row *out, const game_info *gi, bool net);
 typedef enum {
 	GM_CONTINUE, GM_SAVE, GM_LOAD, GM_DISPLAY, GM_CHEEVOS, GM_RESET, GM_QUIT,
 	GM_ROWS,
-	/* Only for a game on several discs, so it isn't counted above: the rows
-	 * keep their places whether it is there or not, and it comes last. */
+	/* Only for a game on several discs, and only while a gamepad is
+	 * connected, so they aren't counted above: the rows keep their places
+	 * whether these are there or not, and they come last. With no Disc row
+	 * Gamepad is in its place, so ask gm_row_at what a row is. */
 	GM_DISC = GM_ROWS,
+	GM_PAD,
 	GM_MAX
 } gm_row;
 
@@ -116,6 +119,8 @@ typedef struct {
 	int         total;    /* 0: this game has no achievement set */
 	int         disc;     /* the one in, from 1 */
 	int         discs;    /* 0 or 1: no Disc row */
+	bool        pad;      /* a gamepad, on a console with two players */
+	bool        player2;  /* and it is the second */
 } gm_ui;
 
 /* Where the Cheevos row's text lives; the caller owns it, because a row holds
@@ -123,5 +128,12 @@ typedef struct {
 typedef struct { char cheevos[24], disc[24]; } gm_bufs;
 
 int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b);
+
+/* What row `sel` is, on a game of `discs` discs. */
+gm_row gm_row_at(int sel, int discs);
+
+/* Whether a console, by its tag, had a second pad to play with. A handheld's
+ * second player had a handheld of their own. */
+bool gm_two_players(const char *tag);
 
 #endif

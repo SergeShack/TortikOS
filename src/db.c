@@ -26,6 +26,7 @@ static const db_default device_defaults[] = {
 	{ "brightness", "7"  },
 	{ "audioout",   "auto" },  /* auto | speaker - see src/audioout.h */
 	{ "channels",   "stereo" },/* stereo | mono | left | right - ditto */
+	{ "player2",    "0"  },    /* a gamepad is player 2, on a console with two */
 	{ "autooff",    "120" },   /* seconds without input, 0 is off */
 	{ "wifi",       "0"  },    /* what THIS device was last doing, not the */
 	{ "bluetooth",  "0"  },    /* shipped default - seeding merges the two */

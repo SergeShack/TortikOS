@@ -914,6 +914,7 @@ void plat_brightness_set(int level)
  * in: plastron loads its driver then (usbrole), and wlan0 is the sign. Asked
  * as menus are built, and one access() is all it costs. No Bluetooth. */
 bool plat_has_wifi(void)      { return access("/sys/class/net/wlan0", F_OK) == 0; }
+int plat_gamepads(void) { return 0; }
 bool plat_has_bluetooth(void) { return false; }
 bool plat_bt_soft_volume(void) { return false; }
 
@@ -985,3 +986,8 @@ bool plat_battery_mv(int *mv)
  * in the last 15, which leaves little to go by. */
 int plat_battery_critical_mv(void) { return 0; }
 int plat_battery_empty_mv(void)    { return 0; }
+
+/* No sticks */
+bool plat_sticks(stick_cal as_it_comes[2]) { (void)as_it_comes; return false; }
+bool plat_sticks_raw(int raw[2][2]) { (void)raw; return false; }
+void plat_sticks_use(const stick_cal cal[2]) { (void)cal; }

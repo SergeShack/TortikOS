@@ -710,6 +710,16 @@ static void radio_less(void)
 	   pm[0] == PM_STATS && !strcmp(rows[0].label, "Play Time"),
 	   "and the list names the rows the build drew, first to last");
 
+	/* The RG ARC-D: a d-pad and no sticks. */
+	u.no_wifi = u.no_bt = false;
+	u.no_sticks = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	k = sys_menu_tortos_rows(&u, pm);
+	ck(n == k && n == PM_ROWS - 1 && !has_label(rows, n, "Analog Sticks"),
+	   "no sticks, no row to calibrate them");
+	u.no_wifi = u.no_bt = true;
+	u.no_sticks = false;
+
 	/* The GKD Pixel 2: no radio, and its files go over the USB cable. */
 	u.cable_xfer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
@@ -937,6 +947,7 @@ static void ingame_rows(void)
 	int got[GM_MAX], n, k;
 
 	u.dmode = "Native"; u.earned = 12; u.total = 40; u.disc = 0; u.discs = 0;
+	u.pad = false; u.player2 = false;
 	n = gm_rows(&u, rows, &b);
 
 	printf("in-game menu, a game with a set:\n");
@@ -964,9 +975,27 @@ static void ingame_rows(void)
 	ck(gm_rows(&u, rows, &b) == GM_ROWS, "one disc has no Disc row");
 	u.disc = 2; u.discs = 3;
 	n = gm_rows(&u, rows, &b);
-	ck(n == GM_MAX && !strcmp(rows[GM_DISC].label, "Disc"), "several have one");
+	ck(n == GM_DISC + 1 && !strcmp(rows[GM_DISC].label, "Disc"), "several have one");
 	ck(!strcmp(val(&rows[GM_DISC]), "2 / 3"), "which says the disc that is in");
 	ck(!strcmp(rows[GM_QUIT].label, "Quit"), "and moves no other row");
+
+	printf("in-game menu, with a gamepad:\n");
+	u.pad = true;
+	n = gm_rows(&u, rows, &b);
+	ck(n == GM_MAX && !strcmp(rows[GM_PAD].label, "Gamepad"), "Gamepad follows Disc");
+	ck(gm_row_at(GM_DISC, u.discs) == GM_DISC && gm_row_at(GM_PAD, u.discs) == GM_PAD,
+	   "and each is itself");
+	ck(!strcmp(val(&rows[GM_PAD]), "Player 1"), "player 1, beside the device");
+	u.player2 = true; u.disc = 0; u.discs = 0;
+	n = gm_rows(&u, rows, &b);
+	ck(n == GM_ROWS + 1 && !strcmp(rows[n - 1].label, "Gamepad"), "alone it takes Disc's place");
+	ck(gm_row_at(n - 1, u.discs) == GM_PAD, "and is still Gamepad to a key");
+	ck(gm_row_at(GM_QUIT, u.discs) == GM_QUIT, "the others are where they were");
+	ck(!strcmp(val(&rows[n - 1]), "Player 2"), "player 2 says so");
+	ck(gm_two_players("NES") && gm_two_players("PS") && gm_two_players("SAT"),
+	   "consoles have a second player");
+	ck(!gm_two_players("GB") && !gm_two_players("GBA") && !gm_two_players("GG") &&
+	   !gm_two_players("NGPC"), "handhelds have none");
 }
 
 /* The save slots, and the one constant that survived a rename by being written

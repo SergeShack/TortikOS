@@ -39,6 +39,7 @@ typedef enum {
 	PM_STATS,
 	PM_WIFI, PM_BT, PM_AUDIO, PM_CHANNELS, PM_XFER, PM_CLOCK,
 	PM_SLEEP, PM_THEME, PM_DIR, PM_SCRAPE, PM_ACHIEVEMENTS, PM_SS,
+	PM_STICKS,
 	PM_CONTROLS, PM_UPDATE, PM_ABOUT, PM_ROWS
 } pm_row;
 
@@ -88,7 +89,7 @@ typedef enum { SMM_COUNT, SMM_SORT, SMM_LOCK, SMM_ART, SMM_RESCAN } sm_muse_row;
  * about what row 2 is. */
 int sys_menu_muse_rows(bool books, bool no_wifi, sm_muse_row *out);
 
-#define MENU_MAX_ROWS 16
+#define MENU_MAX_ROWS 18
 
 /* The array every caller declares must hold every row a build can produce, and
  * on 2026-09-16 it stopped: PM_ROWS went to 13 against a cap of 12 when the
@@ -138,6 +139,7 @@ typedef struct {
 	 * it gets the Brick. */
 	bool        no_wifi;
 	bool        no_bt;
+	bool        no_sticks;   /* no analog sticks of its own to calibrate */
 	/* Files move over the USB cable rather than Wi-Fi (plat_cable_link), so
 	 * the transfer row stays without a radio, under its cable name. */
 	bool        cable_xfer;
