@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <b>A <ins>fast</ins>, focused custom firmware for the Anbernic RG353VS and RG ARC-D.</b><br>
+  <b>A <ins>fast</ins>, focused custom firmware for the Anbernic RG353VS, RG ARC-D and RG ARC-S.</b><br>
   An unofficial port of <a href="https://github.com/ericreinsmidt/TortOS">TortOS</a> by Eric Reinsmidt, about games.
 </p>
 
 <p align="center">
-  <a href="#anbernic-rg353vs-and-rg-arc-d">Install</a> &nbsp;·&nbsp;
+  <a href="#anbernic-rg353vs-rg-arc-d-and-rg-arc-s">Install</a> &nbsp;·&nbsp;
   <a href="#supported-systems">Systems</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#faq">FAQ</a>
@@ -43,13 +43,16 @@ https://github.com/user-attachments/assets/09b52bf2-bdb6-4a93-8613-27059d825ebf
 
 </div>
 
-## Anbernic RG353VS and RG ARC-D
+<a name="anbernic-rg353vs-and-rg-arc-d"></a>
+
+## Anbernic RG353VS, RG ARC-D and RG ARC-S
 
 Write `TortikOS-v<version>-rk3566.img.xz` to a card with any program that writes disk images, such as Rufus or balenaEtcher. It erases the whole card. The first start makes a partition called `TORTOS` over the rest of it, where the games go.
 
 TortikOS has its own versions, which don't follow TortOS's: what a new TortOS brings is taken over only where it suits a games console. Up to 2.3.1 the port was called TortOS too, and the card's `TORTOS` partition and `TortOS` folder still are.
 
 - **RG ARC-D:** the card goes in TF1, and the power button starts it. Android stays as it is: hold the function button while you turn the device on, until it buzzes, and Android starts with the card in.
+- **RG ARC-S:** confirmed by a user, who reports that everything works well. It hasn't been tested here. What this page says of the RG ARC-D goes for it too, except Android and the touchscreen, which it doesn't have.
 - **RG353VS:** the card goes in TF1. For Down To The Wire, the cable goes in the port marked DC.
 - **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis games all six buttons are the ones they are labelled as.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
