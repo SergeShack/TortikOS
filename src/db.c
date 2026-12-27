@@ -78,6 +78,12 @@ static const db_default library_defaults[] = {
 	{ "coreopt..snes9x_2010_frameskip",     "auto" },
 	{ "coreopt..genesis_plus_gx_frameskip", "auto" },
 	{ "coreopt..pcsx_rearmed_frameskip_type", "auto" },
+	/* The Nintendo 64's game on a thread beside the one that draws, and drawn
+	 * at the console's own resolution: the RK3566's cores are slow ones, and
+	 * this is how ROCKNIX sets the same core on the same chip. Not measured
+	 * here yet. */
+	{ "coreopt.N64.mupen64plus-ThreadedRenderer",      "True" },
+	{ "coreopt.N64.mupen64plus-EnableNativeResFactor", "1" },
 };
 
 const db_default *db_defaults(db_scope scope, size_t *count)

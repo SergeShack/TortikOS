@@ -87,6 +87,7 @@ static const struct { const char *folder, *remote, *remote2; } MAP[] = {
 	{ "Game Gear",        "Sega - Game Gear", NULL },
 	{ "Saturn",           "Sega - Saturn", NULL },
 	{ "PlayStation",      "Sony - PlayStation", NULL },
+	{ "Nintendo 64",      "Nintendo - Nintendo 64", NULL },
 	{ "TurboGrafx-16",    "NEC - PC Engine - TurboGrafx 16",
 	                      "NEC - PC Engine CD - TurboGrafx-CD" },
 	/* Two machines, two catalogs. The mono Pocket's art is NOT in the Color

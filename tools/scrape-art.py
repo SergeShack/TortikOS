@@ -61,6 +61,7 @@ LIBRETRO = {
     "Game Gear": ["Sega - Game Gear"],
     "Saturn": ["Sega - Saturn"],
     "PlayStation": ["Sony - PlayStation"],
+    "Nintendo 64": ["Nintendo - Nintendo 64"],
     "TurboGrafx-16": ["NEC - PC Engine - TurboGrafx 16",
                       "NEC - PC Engine CD - TurboGrafx-CD"],
     # The two Pocket shelves, which this tool never had at all while the C port

@@ -57,6 +57,7 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 - **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis games all six buttons are the ones they are labelled as.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
 - **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. Pressing a stick in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
+- **Nintendo 64** is new, and not every game runs at full speed. B is the pad's A, Y its B, L2 its Z, and the right stick the C buttons; with R2 held, the four face buttons are the C buttons too. On the RG ARC-D the d-pad is the stick, and the pad's own d-pad with SELECT held; A and B are what they say, X, Y, Z and C are C left, up, right and down, and L2 and R2 are both Z.
 - **Sticks**, on the RG353VS: **MENU > Analog Sticks** calibrates them, sets the dead zones at the center and at the edge of each, and shows where they are. It counts in the menus and in games. A gamepad's sticks stay as they are.
 - **Bluetooth** headphones and gamepads, from **MENU > Bluetooth**. A gamepad plays as player 1, beside the device's own buttons, or as player 2, as below.
 - **Two players:** with a gamepad connected, the in-game menu has a **Gamepad** row. Player 2 there makes the gamepad the second player's, and the device's own buttons are the first's. With two gamepads, the one connected first is player 2 and the other plays as player 1. The choice is kept for every console with a second pad, which the handhelds don't have: there a gamepad is always player 1.
@@ -113,6 +114,7 @@ The rest of this page is TortOS's own, written for the TrimUI Brick, Brick Hamme
 | Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | mGBA |
 | Saturn, on the RG353VS and RG ARC-D | `Roms/Saturn` | `.m3u` `.chd` `.cue` `.ccd` `.mds` `.iso` `.zip` | Yabanjin |
 | PlayStation, on the RG353VS and RG ARC-D | `Roms/PlayStation` | `.m3u` `.chd` `.cue` `.pbp` | PCSX ReARMed |
+| Nintendo 64, on the RG353VS and RG ARC-D | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` `.zip` | Mupen64Plus-Next |
 
 **BIOS files** go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce`, and Saturn games any one of `mpr-17933.bin`, `sega_101.bin` and `saturn_bios.bin`. PlayStation games run without one, though more of them with, such as `scph5501.bin`. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation.
 
