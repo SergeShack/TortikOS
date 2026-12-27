@@ -78,12 +78,18 @@ static const db_default library_defaults[] = {
 	{ "coreopt..snes9x_2010_frameskip",     "auto" },
 	{ "coreopt..genesis_plus_gx_frameskip", "auto" },
 	{ "coreopt..pcsx_rearmed_frameskip_type", "auto" },
-	/* The Nintendo 64's game on a thread beside the one that draws, and drawn
-	 * at the console's own resolution: the RK3566's cores are slow ones, and
-	 * this is how ROCKNIX sets the same core on the same chip. Not measured
-	 * here yet. */
+	/* The Nintendo 64: the game on a thread beside the one that draws, at the
+	 * console's own resolution, and without what costs the most. It is the
+	 * difference between a heavy game stuttering and running at full speed.
+	 * The price is an effect missing in the odd game that reads its own
+	 * picture back. */
 	{ "coreopt.N64.mupen64plus-ThreadedRenderer",      "True" },
 	{ "coreopt.N64.mupen64plus-EnableNativeResFactor", "1" },
+	{ "coreopt.N64.mupen64plus-HybridFilter", "False" },
+	{ "coreopt.N64.mupen64plus-EnableLODEmulation", "False" },
+	{ "coreopt.N64.mupen64plus-EnableCopyColorToRDRAM", "Off" },
+	{ "coreopt.N64.mupen64plus-EnableCopyDepthToRDRAM", "Off" },
+	{ "coreopt.N64.mupen64plus-EnableInaccurateTextureCoordinates", "True" },
 };
 
 const db_default *db_defaults(db_scope scope, size_t *count)
