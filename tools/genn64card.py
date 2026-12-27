@@ -2,7 +2,7 @@
 """Draw the Nintendo 64's card: res/cards/classic/N64.png.
 
 The classic set's marks are each console's own shape or sign, simplified. The
-Nintendo 64's is its pad, with three handles and the stick in the middle one;
+Nintendo 64's is its pad, with three handles and the stick over the middle one;
 Nintendo's own logo is left alone. Measured to the set as tools/genlorecard.py's
 card is, and in the accent config/systems-rk3566.cfg gives.
 
@@ -27,16 +27,36 @@ RULE_Y, RULE_H, RADIUS, SS = 587, 12, 28, 4
 CX, CY = W // 2 * SS, 300 * SS
 
 
-def pad(d, fill, stock):
-    """The pad from the front: the body, a handle down each side and one in the
-    middle, and in card stock the d-pad, the stick, and the buttons."""
-    def at(x, y):
-        return CX + x * SS, CY + y * SS
+# The right half of the pad's outline from the front, from the middle of its top
+# edge to the tip of the middle handle: cubic curves, each from where the last
+# one ended. The left half is its mirror.
+OUTLINE = [(0, -92),
+           (30, -92), (52, -94), (78, -100),
+           (128, -112), (178, -104), (196, -58),
+           (212, -14), (222, 46), (216, 92),
+           (211, 128), (166, 132), (154, 98),
+           (144, 66), (136, 40), (112, 30),
+           (86, 20), (54, 24), (47, 50),
+           (43, 70), (42, 92), (36, 118),
+           (30, 146), (12, 150), (0, 150)]
 
-    def bar(points, w):
-        d.line([at(*p) for p in points], fill=fill, width=w * SS)
-        for p in points:
-            disc(p[0], p[1], w / 2, fill)
+
+def outline():
+    half = [OUTLINE[0]]
+    for i in range(0, len(OUTLINE) - 1, 3):
+        p = OUTLINE[i:i + 4]
+        for k in range(1, 41):
+            t = k / 40
+            w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
+            half.append(tuple(sum(c * q[axis] for c, q in zip(w, p)) for axis in (0, 1)))
+    return half + [(-x, y) for x, y in reversed(half)]
+
+
+def pad(d, fill, stock):
+    """The pad, and cut out of it the d-pad, the stick in its ring, Start, and
+    the A, B and four C buttons."""
+    def at(x, y):
+        return CX + x * SS, CY + (y - 22) * SS
 
     def disc(x, y, r, color):
         x, y = at(x, y)
@@ -45,20 +65,17 @@ def pad(d, fill, stock):
     def box(x0, y0, x1, y1, r, color):
         d.rounded_rectangle([*at(x0, y0), *at(x1, y1)], radius=r * SS, fill=color)
 
-    box(-196, -104, 196, 18, 60, fill)
-    bar([(-150, -40), (-172, 92)], 82)
-    bar([(150, -40), (172, 92)], 82)
-    bar([(0, -40), (0, 124)], 86)
+    d.polygon([at(*p) for p in outline()], fill=fill)
 
-    box(-164, -57, -100, -37, 5, stock)
-    box(-142, -79, -122, -15, 5, stock)
-    disc(0, 20, 27, stock)
-    disc(0, 20, 14, fill)
-    disc(0, -62, 11, stock)
-    disc(76, -20, 15, stock)
-    disc(108, 6, 15, stock)
-    for x, y in ((146, -80), (118, -54), (174, -54), (146, -28)):
-        disc(x, y, 11, stock)
+    box(-164, -49, -98, -27, 4, stock)
+    box(-142, -71, -120, -5, 4, stock)
+    disc(0, -60, 10, stock)
+    disc(0, 6, 33, stock)
+    disc(0, 6, 21, fill)
+    disc(66, -42, 13, stock)
+    disc(90, -12, 13, stock)
+    for x, y in ((139, -72), (115, -48), (163, -48), (139, -24)):
+        disc(x, y, 10, stock)
 
 
 def card(name, color):
