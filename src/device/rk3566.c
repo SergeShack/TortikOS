@@ -120,6 +120,16 @@ static void take_from_splash(void)
 	}
 }
 
+/* Taking the display back from a game (device_display_take): true once this
+ * process has it. */
+static bool want_master;
+
+static bool get_master(void)
+{
+	if (want_master && ioctl(drm_fd, PX_DRM_IOCTL_SET_MASTER, 0) == 0) want_master = false;
+	return !want_master;
+}
+
 /* ---- the HDMI screen ---- */
 
 static struct hdmi_out hdmi;
@@ -311,6 +321,7 @@ void plat_present(void)
 		signal_splash(SIGTERM);
 		shown = true;
 	} else {
+		if (want_master) get_master();
 		if (hdmi_ask) hdmi_follow();
 		show_screen();
 	}
@@ -434,6 +445,7 @@ void plat_video_quit(void)
 /* Diatom is about to present: it cannot while this process holds master. */
 void device_display_release(void)
 {
+	want_master = false;
 	have_display = false;
 	if (drm_fd >= 0) ioctl(drm_fd, PX_DRM_IOCTL_DROP_MASTER, 0);
 }
@@ -442,8 +454,14 @@ void device_display_release(void)
  * The next plat_present flips onto the CRTC Diatom left lit. */
 void device_display_take(void)
 {
-	if (drm_fd >= 0 && ioctl(drm_fd, PX_DRM_IOCTL_SET_MASTER, 0) != 0)
-		fprintf(stderr, "video: could not take the display back\n");
+	Uint32 t0 = SDL_GetTicks();
+
+	/* A Diatom that a game took down may still hold it: the kernel lets go
+	 * only once the process is gone, after it has said EXIT. */
+	want_master = drm_fd >= 0;
+	while (!get_master() && SDL_GetTicks() - t0 < 1000) SDL_Delay(2);
+	if (want_master)
+		fprintf(stderr, "video: could not take the display back, still trying\n");
 	/* The next frame's mode-set puts it over the game's, and looks first at
 	 * what was plugged in or out meanwhile */
 	have_display = hdmi_ask = true;
