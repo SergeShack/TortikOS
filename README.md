@@ -51,7 +51,7 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 
 - **RG ARC-D:** the card goes in TF1, and the power button starts it. Android stays as it is: hold the function button while you turn the device on, until it buzzes, and Android starts with the card in.
 - **RG353VS:** the card goes in TF1. For Down To The Wire, the cable goes in the port marked DC.
-- **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1.
+- **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis games all six buttons are the ones they are labelled as.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
 - **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. Pressing a stick in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
 - **Sticks**, on the RG353VS: **MENU > Analog Sticks** calibrates them, sets the dead zones at the center and at the edge of each, and shows where they are. It counts in the menus and in games. A gamepad's sticks stay as they are.
