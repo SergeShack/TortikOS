@@ -130,6 +130,90 @@ static bool get_master(void)
 	return !want_master;
 }
 
+/* The panel as this process had it lit, for lighting it again: a game's process
+ * that dies with its picture up takes the picture along, and the kernel turns
+ * the panel's output off. SDL sets the mode with its first frame only, and a
+ * flip is refused on an output that is off (EBUSY). Nothing here turns that
+ * output off on purpose: the dark is the backlight's (plat_backlight). */
+static drmModeCrtc *panel_lit;
+static uint32_t     panel_conn;
+static bool         panel_check;    /* just taken back, our picture not up yet */
+static bool         panel_said;
+
+static void panel_remember(void)
+{
+	drmModeRes *res;
+	int i;
+
+	if (panel_lit || drm_fd < 0 || !(res = drmModeGetResources(drm_fd))) return;
+	for (i = 0; i < res->count_connectors; i++) {
+		drmModeConnector *c = drmModeGetConnectorCurrent(drm_fd, res->connectors[i]);
+		drmModeEncoder *e = c && c->connector_type != DRM_MODE_CONNECTOR_HDMIA &&
+		                    c->encoder_id ? drmModeGetEncoder(drm_fd, c->encoder_id) : NULL;
+		drmModeCrtc *lit = e && e->crtc_id ? drmModeGetCrtc(drm_fd, e->crtc_id) : NULL;
+
+		if (!panel_lit && lit && lit->mode_valid && lit->buffer_id) {
+			panel_lit = lit;
+			panel_conn = c->connector_id;
+			lit = NULL;
+		}
+		drmModeFreeCrtc(lit);
+		drmModeFreeEncoder(e);
+		drmModeFreeConnector(c);
+	}
+	drmModeFreeResources(res);
+}
+
+/* The framebuffer on the panel's output, 0 when that is off */
+static uint32_t panel_fb(void)
+{
+	drmModeCrtc *now = drmModeGetCrtc(drm_fd, panel_lit->crtc_id);
+	uint32_t fb = now ? now->buffer_id : 0;
+
+	drmModeFreeCrtc(now);
+	return fb;
+}
+
+/* Does the panel still have the mode it was lit with, and either no output or
+ * the one it was on? */
+static bool panel_same(void)
+{
+	drmModeConnector *c = drmModeGetConnectorCurrent(drm_fd, panel_conn);
+	drmModeEncoder *e = c && c->encoder_id ? drmModeGetEncoder(drm_fd, c->encoder_id) : NULL;
+	const drmModeModeInfo *was = &panel_lit->mode;
+	bool same = false;
+	int i;
+
+	if (c && c->connection == DRM_MODE_CONNECTED &&
+	    (!e || !e->crtc_id || e->crtc_id == panel_lit->crtc_id))
+		for (i = 0; i < c->count_modes && !same; i++) {
+			const drmModeModeInfo *m = &c->modes[i];
+
+			same = m->hdisplay == was->hdisplay && m->vdisplay == was->vdisplay &&
+			       m->htotal == was->htotal && m->vtotal == was->vtotal &&
+			       m->clock == was->clock;
+		}
+	drmModeFreeEncoder(e);
+	drmModeFreeConnector(c);
+	return same;
+}
+
+/* Lights the panel again if it is off, and says whether it did */
+static bool panel_relight(void)
+{
+	bool ok;
+
+	if (panel_fb()) return false;
+	ok = panel_same() &&
+	     drmModeSetCrtc(drm_fd, panel_lit->crtc_id, panel_lit->buffer_id, 0, 0,
+	                    &panel_conn, 1, &panel_lit->mode) == 0;
+	if (ok || !panel_said)
+		fprintf(stderr, "video: the panel was off, %s\n",
+		        ok ? "lit again" : "and would not light again");
+	panel_said = true;
+	return ok;
+}
+
 /* ---- the HDMI screen ---- */
 
 static struct hdmi_out hdmi;
@@ -293,6 +377,23 @@ static void show_screen(void)
 	SDL_SetRenderTarget(ren, screen_tex);
 }
 
+/* A frame with an eye on the panel, until one is up: from then on it is this
+ * process's picture there, and no other's end can turn it off. The panel may
+ * also go off right as the frame is drawn, which is then lost, and drawn again. */
+static void show_after_game(void)
+{
+	bool lit = panel_relight();
+	uint32_t was = panel_fb(), now;
+
+	show_screen();
+	if (!lit && panel_relight()) {
+		lit = true;
+		show_screen();
+	}
+	now = panel_fb();
+	if (lit || (now && now != was)) panel_check = false;
+}
+
 /* The draw color is put back, because TortOS sets it and expects it to stay.
  *
  * The first present after taking the display from the splash shows TWICE.
@@ -323,7 +424,8 @@ void plat_present(void)
 	} else {
 		if (want_master) get_master();
 		if (hdmi_ask) hdmi_follow();
-		show_screen();
+		if (panel_check && !want_master) show_after_game();
+		else show_screen();
 	}
 	SDL_SetRenderDrawColor(ren, r, g, b, a);
 }
@@ -435,6 +537,9 @@ void plat_video_quit(void)
 	hdmi_ctx = EGL_NO_CONTEXT;
 	hdmi_gbm = NULL;
 	have_display = false;
+	drmModeFreeCrtc(panel_lit);
+	panel_lit = NULL;
+	panel_check = false;
 	if (screen_tex) { SDL_DestroyTexture(screen_tex); screen_tex = NULL; }
 	if (ren) { SDL_DestroyRenderer(ren); ren = NULL; }
 	if (win) { SDL_DestroyWindow(win); win = NULL; }
@@ -445,7 +550,8 @@ void plat_video_quit(void)
 /* Diatom is about to present: it cannot while this process holds master. */
 void device_display_release(void)
 {
-	want_master = false;
+	if (have_display) panel_remember();
+	want_master = panel_check = false;
 	have_display = false;
 	if (drm_fd >= 0) ioctl(drm_fd, PX_DRM_IOCTL_DROP_MASTER, 0);
 }
@@ -466,6 +572,8 @@ void device_display_take(void)
 	 * what was plugged in or out meanwhile */
 	have_display = hdmi_ask = true;
 	hdmi.lit = false;
+	panel_check = panel_lit != NULL;
+	panel_said = false;
 }
 
 /* ---- input ----------------------------------------------------------------- */
