@@ -241,6 +241,10 @@ static void (*d_on_speed)(int x);
 
 void plat_resident_on_speed(void (*fn)(int x)) { d_on_speed = fn; }
 
+static void (*d_on_rewind)(bool can);
+
+void plat_resident_on_rewind(void (*fn)(bool can)) { d_on_rewind = fn; }
+
 static void (*d_on_tick)(void);
 static bool (*d_battery_empty)(void);
 
@@ -656,6 +660,13 @@ static int diatom_wait(void)
 			else if (strncmp(l, "CHEEVO\t", 7) == 0) d_note_cheevo(l);
 			else if (strncmp(l, "SPEED\tx=", 8) == 0) {
 				if (d_on_speed) d_on_speed(atoi(l + 8));
+			}
+			/* "off", as it ends, has nothing to say */
+			else if (strcmp(l, "REWIND\tstate=on") == 0) {
+				if (d_on_rewind) d_on_rewind(true);
+			}
+			else if (strcmp(l, "REWIND\tstate=none") == 0) {
+				if (d_on_rewind) d_on_rewind(false);
 			}
 			/* Nobody has pressed anything for as long as the player asked.
 			 * Handled exactly as a power press: STOP the game, and the

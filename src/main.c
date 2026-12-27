@@ -2763,6 +2763,17 @@ static void on_speed(int x)
 		plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
 }
 
+/* The same for rewind. A game that has none says so, or the button would look
+ * broken on the PlayStation's and the Saturn's shelves. */
+static void on_rewind(bool can)
+{
+	char p[CFG_STR * 2];
+
+	snprintf(p, sizeof p, "%s/notice.dtov", P_USERDATA);
+	if (notice_render("Rewind", can ? "Hold to go back" : "Not in this game", p))
+		plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
+}
+
 /* ---------- where you were ------------------------------------------------ */
 
 /* Coming back to the shelf you left is worth four lines of file handling: the
@@ -14614,6 +14625,7 @@ int main(int argc, char *argv[])
 		chv_earned_load();
 		plat_resident_on_unlock(on_cheevo_unlocked);
 		plat_resident_on_speed(on_speed);
+		plat_resident_on_rewind(on_rewind);
 		plat_resident_on_tick(on_game_tick);
 		plat_resident_on_battery_empty(battery_empty);
 

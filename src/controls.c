@@ -83,10 +83,11 @@ static int game(menu_row *out)
 
 	/* Fast forward rides on MENU's row, because a seventh row does not fit
 	 * (PAGE_MAX in tools/controls-check.c). MENU+R1 steps 2x, 3x, 4x and back
-	 * to normal, and MENU opens the menu on release so it can be held for it.
+	 * to normal, MENU+L1 goes back while held, and MENU opens the menu on
+	 * release so it can be held for them.
 	 * Eric's wording, 2026-10-01, SELECT's with it; START joined it for Lore
 	 * 2026-11-12. */
-	out[n++] = (menu_row){ "MENU",   "Menu, +R1 for FF",   false };
+	out[n++] = (menu_row){ "MENU",   "Menu, +L1 rew, +R1 FF", false };
 	out[n++] = (menu_row){ "SELECT/START", "Muse/Lore in menu", false };
 	/* X and Y are Diatom's turbo on the nine two-button systems; L2 and R2
 	 * are mGBA's own Turbo L and R, which work on GBA and do nothing on GB and

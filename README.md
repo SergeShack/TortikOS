@@ -184,6 +184,7 @@ Everything TortOS keeps is on the card, Wi-Fi passwords and Bluetooth pairings i
 | **MENU** | Settings for whatever you're looking at. In a game: save, load, quit and more |
 | **SELECT** | Muse, the music and audiobook player, from anywhere |
 | **MENU + R1** | Fast forward a game |
+| **MENU + L1**, held | Rewind a game |
 | **X / Y** | In a game, turbo A and B. On the shelf, a game's details and favorite |
 | **POWER** | Save and turn off |
 
