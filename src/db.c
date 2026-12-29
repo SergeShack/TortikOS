@@ -78,6 +78,14 @@ static const db_default library_defaults[] = {
 	{ "coreopt..snes9x_2010_frameskip",     "auto" },
 	{ "coreopt..genesis_plus_gx_frameskip", "auto" },
 	{ "coreopt..pcsx_rearmed_frameskip_type", "auto" },
+	{ "coreopt..picodrive_frameskip",         "auto" },
+	/* PicoDrive's pads have three buttons unless told, where Genesis Plus GX
+	 * goes by the game */
+	{ "coreopt..picodrive_input1",            "6 button pad" },
+	{ "coreopt..picodrive_input2",            "6 button pad" },
+	/* The Sega CD's own memory is 8 KB for every game, and full after a few.
+	 * One for each game, named after it as the other saves are. */
+	{ "coreopt.SCD.genesis_plus_gx_system_bram", "per game" },
 	/* The Nintendo 64: the game on a thread beside the one that draws, at the
 	 * console's own resolution, and without what costs the most. It is the
 	 * difference between a heavy game stuttering and running at full speed.

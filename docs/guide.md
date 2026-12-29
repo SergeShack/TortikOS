@@ -44,6 +44,9 @@ inside it:
 
 ```
 Bios/syscard3.pce             TurboGrafx-16 CD games (.chd, .cue, .m3u ...)
+Bios/bios_CD_U.bin            Sega CD games, USA
+Bios/bios_CD_E.bin            Sega CD games, Europe
+Bios/bios_CD_J.bin            Sega CD games, Japan
 Bios/mpr-17933.bin            Saturn games, USA and Europe
 Bios/sega_101.bin             Saturn games, Japan
 ```
@@ -52,7 +55,10 @@ That one is required: a PC Engine CD will not start without it, and TortOS says
 so by name rather than letting the core refuse the disc. HuCards on the same
 shelf need nothing and are unaffected.
 
-Saturn, which only the RG353VS and RG ARC-D have, needs one of its two, or any
+Sega CD, which only the RG353VS and RG ARC-D have, needs the BIOS of the game's
+region: a disc doesn't start with another's.
+
+Saturn, which only those two have as well, needs one of its two, or any
 Saturn BIOS named `saturn_bios.bin`. A Saturn game on several discs goes in
 `Roms/Saturn` with an `.m3u` beside it, a text file with the name of each
 disc's `.cue` or `.chd` on a line of its own. Start the `.m3u`, and the in-game

@@ -29,6 +29,8 @@ static const struct { const char *folder; int id; } SYS[] = {
 	{ "TurboGrafx-16",        31 },
 	{ "Game Gear",            21 },
 	{ "SNES",                  4 },
+	{ "Sega CD",              20 },
+	{ "Sega 32X",             19 },
 	{ "Saturn",               22 },
 	{ "PlayStation",          57 },
 	{ "Nintendo 64",          14 },

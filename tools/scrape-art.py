@@ -59,6 +59,8 @@ LIBRETRO = {
                 "Sega - Mega-CD - Sega CD"],
     "Master System": ["Sega - Master System - Mark III"],
     "Game Gear": ["Sega - Game Gear"],
+    "Sega CD": ["Sega - Mega-CD - Sega CD"],
+    "Sega 32X": ["Sega - 32X"],
     "Saturn": ["Sega - Saturn"],
     "PlayStation": ["Sony - PlayStation"],
     "Nintendo 64": ["Nintendo - Nintendo 64"],

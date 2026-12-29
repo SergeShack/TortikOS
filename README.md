@@ -54,7 +54,9 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 - **RG ARC-D:** the card goes in TF1, and the power button starts it. Android stays as it is: hold the function button while you turn the device on, until it buzzes, and Android starts with the card in.
 - **RG ARC-S:** confirmed by a user, who reports that everything works well. It hasn't been tested here. What this page says of the RG ARC-D goes for it too, except Android and the touchscreen, which it doesn't have.
 - **RG353VS:** the card goes in TF1. For Down To The Wire, the cable goes in the port marked DC.
-- **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis games all six buttons are the ones they are labelled as.
+- **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis, Sega CD and Sega 32X games all six buttons are the ones they are labelled as.
+- **Sega CD** needs the BIOS of the game's region, as below. Each game has its own save memory, a `.brm` file in `Saves/`. A game on several discs is an `.m3u`, as on Saturn.
+- **Sega 32X** games go on their own shelf. In `Roms/Genesis` they don't run.
 - **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
 - **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. Pressing a stick in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
 - **Nintendo 64** is new, and not every game runs at full speed. B is the pad's A, Y its B, L2 its Z, and the right stick the C buttons; with R2 held, the four face buttons are the C buttons too. On the RG ARC-D the d-pad is the stick, and the pad's own d-pad with SELECT held; A and B are what they say, X, Y, Z and C are C left, up, right and down, and L2 and R2 are both Z.
@@ -112,11 +114,13 @@ The rest of this page is TortOS's own, written for the TrimUI Brick, Brick Hamme
 | Game Boy Color | `Roms/Game Boy Color` | `.gbc` `.cgb` `.zip` | mGBA |
 | Neo Geo Pocket Color | `Roms/Neo Geo Pocket Color` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop |
 | Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | mGBA |
+| Sega CD, on the RG353VS and RG ARC-D | `Roms/Sega CD` | `.m3u` `.chd` `.cue` `.iso` | Genesis Plus GX |
+| Sega 32X, on the RG353VS and RG ARC-D | `Roms/Sega 32X` | `.32x` `.bin` `.zip` | PicoDrive |
 | Saturn, on the RG353VS and RG ARC-D | `Roms/Saturn` | `.m3u` `.chd` `.cue` `.ccd` `.mds` `.iso` `.zip` | Yabanjin |
 | PlayStation, on the RG353VS and RG ARC-D | `Roms/PlayStation` | `.m3u` `.chd` `.cue` `.pbp` | PCSX ReARMed |
 | Nintendo 64, on the RG353VS and RG ARC-D | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` `.zip` | Mupen64Plus-Next |
 
-**BIOS files** go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce`, and Saturn games any one of `mpr-17933.bin`, `sega_101.bin` and `saturn_bios.bin`. PlayStation games run without one, though more of them with, such as `scph5501.bin`. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation.
+**BIOS files** go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce`, Sega CD games the one of their region, `bios_CD_U.bin` (USA), `bios_CD_E.bin` (Europe) or `bios_CD_J.bin` (Japan), and Saturn games any one of `mpr-17933.bin`, `sega_101.bin` and `saturn_bios.bin`. PlayStation games run without one, though more of them with, such as `scph5501.bin`. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation.
 
 ## Installing TortOS on its own devices
 
