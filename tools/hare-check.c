@@ -436,6 +436,17 @@ int main(void)
 		CHECK(json_ok(body) && strstr(body, "\"dir\":false,\"size\":4}"),
 		      "a time from a clock nobody set was passed on: %s", body);
 
+		{
+			long long sp_free = -1, sp_total = -1;
+
+			CHECK(get("/api/space", NULL) == 401, "the room needed no PIN");
+			CHECK(req("GET", "/api/space", g_cookie, NULL, 0,
+			          body, sizeof body) == 200, "the room failed");
+			CHECK(json_ok(body), "the room is not valid JSON: %s", body);
+			CHECK(sscanf(body, "{\"volumes\":[{\"name\":\"Card\",\"free\":%lld,\"total\":%lld}]}",
+			             &sp_free, &sp_total) == 2 && sp_free >= 0 && sp_total >= sp_free && sp_total > 0,
+			      "the room makes no sense: %s", body);
+		}
 		CHECK(get("/api/tree?p=roms/PS", NULL) == 401, "a tree needed no PIN");
 		CHECK(req("GET", "/api/tree?p=roms/PS", g_cookie, NULL, 0,
 		          body, sizeof body) == 200, "the tree failed");

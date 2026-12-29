@@ -1104,6 +1104,27 @@ static bool room_for(const char *path, long want)
 	return (double)vfs.f_bavail * (double)vfs.f_frsize >= (double)want;
 }
 
+/* GET /api/space: how much room the card has, over Wi-Fi as over the cable. The
+ * same reply as Retro Library's Android companion gives, which can have two:
+ *
+ *   {"volumes":[{"name":"Card","free":1,"total":2}]}
+ */
+static void route_space(httpd_req *r)
+{
+	char abs[XFER_PATH_MAX], json[128];
+	struct statvfs vfs;
+
+	if (!xfer_resolve("roms", abs, sizeof abs) || statvfs(abs, &vfs) != 0) {
+		httpd_reply_status(r, 500, "the card can't say");
+		return;
+	}
+	snprintf(json, sizeof json,
+	         "{\"volumes\":[{\"name\":\"Card\",\"free\":%lld,\"total\":%lld}]}",
+	         (long long)vfs.f_bavail * (long long)vfs.f_frsize,
+	         (long long)vfs.f_blocks * (long long)vfs.f_frsize);
+	httpd_reply(r, 200, "application/json", json, strlen(json), NULL);
+}
+
 /* ---- the entry points httpd calls ------------------------------------ */
 
 
@@ -1233,6 +1254,12 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	if (!strcmp(path, "/api/tree") && !strcmp(m, "GET")) {
 		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
 		route_tree(r);
+		return;
+	}
+
+	if (!strcmp(path, "/api/space") && !strcmp(m, "GET")) {
+		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+		route_space(r);
 		return;
 	}
 
