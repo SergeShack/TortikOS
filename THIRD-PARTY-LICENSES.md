@@ -45,6 +45,7 @@ one it was rebuilt from identically.
 | `yabanjin_libretro.so` | Saturn, on the RG353VS and RG ARC-D only | GPL-2.0-or-later, with parts under licenses of their own (its `THIRD-PARTY-NOTICES.txt`) | https://github.com/PitiBatou/yabanjin at 07c4982, built by plastron (`package/yabanjin`), not from scutes |
 | `pcsx_rearmed_libretro.so` | PlayStation, on the RG353VS and RG ARC-D only | GPL-2.0-or-later | https://github.com/libretro/pcsx_rearmed at e18c574, built by plastron (`package/pcsx-rearmed`), not from scutes |
 | `mupen64plus_next_libretro.so` | Nintendo 64, on the RG353VS and RG ARC-D only | GPL-2.0-or-later | https://github.com/libretro/mupen64plus-libretro-nx at 8623e49, built by plastron (`package/mupen64plus-nx`), not from scutes |
+| `scummvm_libretro.so` and the files in `scummvm/` | ScummVM, on the RG353VS and RG ARC-D only | GPL-3.0-or-later, with parts and data files under licenses of their own (its `COPYING` and `LICENSES/`) | https://github.com/scummvm/scummvm at v2026.4.0, built by plastron (`package/libretro-scummvm`), not from scutes |
 
 **Snes9x 2010, Genesis Plus GX and PicoDrive carry a non-commercial restriction.** They are not open source
 under either the OSI or FSF definition and they forbid commercial

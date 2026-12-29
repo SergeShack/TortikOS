@@ -264,6 +264,8 @@ bool ra_hash_rom(const char *path, const char *tag, char *out)
 	out[0] = '\0';
 	/* A disc isn't hashed as a file, and this would read all of it to memory */
 	if (!strcmp(tag, "SCD")) return false;
+	/* Nor is a folder, and there are no sets for one */
+	if (!strcmp(tag, "SCUMMVM")) return false;
 
 	if (is_zip(path)) {
 		data = zip_largest(path, &len);

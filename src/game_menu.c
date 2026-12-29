@@ -109,6 +109,11 @@ int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b)
 	}
 	out[GM_CHEEVOS].value = b->cheevos;
 
+	if (u->own_saves) {
+		out[GM_SAVE].value = out[GM_LOAD].value = "START in game";
+		out[GM_SAVE].live = out[GM_LOAD].live = false;
+	}
+
 	/* The next disc is put in when the game asks for it */
 	if (u->discs > 1) {
 		snprintf(b->disc, sizeof b->disc, "%d / %d", u->disc, u->discs);
@@ -116,13 +121,21 @@ int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b)
 	}
 	if (u->pad)
 		out[n++] = (menu_row){ "Gamepad", u->player2 ? "Player 2" : "Player 1", true };
+	if (u->touch)
+		out[n++] = (menu_row){ "Touch Gun", u->gun ? "On" : "Off", true };
 	return n;
 }
 
-gm_row gm_row_at(int sel, int discs)
+gm_row gm_row_at(int sel, int discs, bool pad)
 {
-	return sel == GM_DISC && discs < 2 ? GM_PAD : (gm_row)sel;
+	if (sel >= GM_DISC && discs < 2) sel++;
+	if (sel >= GM_PAD && !pad) sel++;
+	return (gm_row)sel;
 }
+
+bool gm_has_gun(const char *tag) { return tag && !strcmp(tag, "SAT"); }
+
+bool gm_own_saves(const char *tag) { return tag && !strcmp(tag, "SCUMMVM"); }
 
 bool gm_two_players(const char *tag)
 {

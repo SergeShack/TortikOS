@@ -1210,6 +1210,7 @@ void plat_brightness_set(int level)
 bool plat_has_wifi(void)      { return true; }
 int plat_gamepads(void) { return 0; }
 bool plat_has_bluetooth(void) { return true; }
+bool plat_has_touch(void)     { return false; }
 bool plat_bt_soft_volume(void) { return false; }
 
 const char *plat_device_name(void) { return "brick"; }

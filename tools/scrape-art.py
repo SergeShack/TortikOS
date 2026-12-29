@@ -64,6 +64,7 @@ LIBRETRO = {
     "Saturn": ["Sega - Saturn"],
     "PlayStation": ["Sony - PlayStation"],
     "Nintendo 64": ["Nintendo - Nintendo 64"],
+    "ScummVM": ["ScummVM"],
     "TurboGrafx-16": ["NEC - PC Engine - TurboGrafx 16",
                       "NEC - PC Engine CD - TurboGrafx-CD"],
     # The two Pocket shelves, which this tool never had at all while the C port

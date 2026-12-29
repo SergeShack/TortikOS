@@ -98,6 +98,22 @@ static const db_default library_defaults[] = {
 	{ "coreopt.N64.mupen64plus-EnableCopyColorToRDRAM", "Off" },
 	{ "coreopt.N64.mupen64plus-EnableCopyDepthToRDRAM", "Off" },
 	{ "coreopt.N64.mupen64plus-EnableInaccurateTextureCoordinates", "True" },
+	/* ScummVM: a mouse first, whose two buttons are A and B, then the keys
+	 * these games are played with. SELECT is its keyboard on the screen and
+	 * START its menu, where a game is saved, as the core has them. The pointer
+	 * is the RG ARC-D's touchscreen. Its menus are drawn in the panel's shape
+	 * and size. */
+	{ "coreopt.SCUMMVM.scummvm_gui_aspect_ratio", "0" },
+	{ "coreopt.SCUMMVM.scummvm_gui_h_res", "480" },
+	{ "coreopt.SCUMMVM.scummvm_pointer_device", "pointer" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_a",  "RETROKE_LEFT_BUTTON" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_b",  "RETROKE_RIGHT_BUTTON" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_x",  "RETROK_SPACE" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_y",  "RETROK_ESCAPE" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_l",  "RETROK_PERIOD" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_r",  "RETROKE_FINE_CONTROL" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_l2", "RETROK_RETURN" },
+	{ "coreopt.SCUMMVM.scummvm_mapper_r2", "RETROK_F5" },
 };
 
 const db_default *db_defaults(db_scope scope, size_t *count)

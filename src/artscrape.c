@@ -90,6 +90,7 @@ static const struct { const char *folder, *remote, *remote2; } MAP[] = {
 	{ "Saturn",           "Sega - Saturn", NULL },
 	{ "PlayStation",      "Sony - PlayStation", NULL },
 	{ "Nintendo 64",      "Nintendo - Nintendo 64", NULL },
+	{ "ScummVM",          "ScummVM", NULL },
 	{ "TurboGrafx-16",    "NEC - PC Engine - TurboGrafx 16",
 	                      "NEC - PC Engine CD - TurboGrafx-CD" },
 	/* Two machines, two catalogs. The mono Pocket's art is NOT in the Color
@@ -576,9 +577,13 @@ static bool ext_allowed(const char *name, const char *exts)
 /* The ROM stems in one folder. `.media/` and any dotfile are not games, and
  * neither is a stray text file - which is what the extension list in
  * systems.cfg is for. Without it this reports missing art for things that
- * were never going to have any. */
+ * were never going to have any.
+ *
+ * On a shelf of folders (lib_is_folders) each of them is a game, and its name
+ * is whole: "v1.0" at its end is no extension. */
 static void read_roms(const char *dir, const char *exts)
 {
+	const bool folders = !strcmp(exts, "/");
 	DIR *d = opendir(dir);
 	struct dirent *e;
 
@@ -593,12 +598,13 @@ static void read_roms(const char *dir, const char *exts)
 		 * file - so truncation is skipped rather than survived. */
 		if (snprintf(full, sizeof full, "%s/%s", dir, e->d_name)
 		    >= (int)sizeof full) continue;
-		if (stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
-		if (!ext_allowed(e->d_name, exts)) continue;
+		if (stat(full, &st) != 0) continue;
+		if (folders ? !S_ISDIR(st.st_mode)
+		            : !S_ISREG(st.st_mode) || !ext_allowed(e->d_name, exts)) continue;
 		if (snprintf(g_roms[g_nroms], NAME_MAX_, "%s", e->d_name)
 		    >= NAME_MAX_) continue;
 		g_rext[g_nroms][0] = '\0';
-		dot = strrchr(g_roms[g_nroms], '.');
+		dot = folders ? NULL : strrchr(g_roms[g_nroms], '.');
 		if (dot) {
 			snprintf(g_rext[g_nroms], sizeof g_rext[0], "%s", dot);
 			*dot = '\0';

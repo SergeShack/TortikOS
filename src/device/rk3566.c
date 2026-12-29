@@ -681,6 +681,10 @@ static void stick_event(in_state *st, int i, int value)
 /* Every input device this file wants, found by what each reports, not by
  * number, in one pass that closes only what it passes over (pixel2.c says what
  * closing one costs). */
+static bool has_touch;     /* the RG ARC-D's */
+
+bool plat_has_touch(void) { return has_touch; }
+
 static void input_scan(void)
 {
 	unsigned long keys[NLONGS(KEY_MAX)], sw[NLONGS(SW_MAX)], abs_[NLONGS(ABS_MAX)];
@@ -708,6 +712,7 @@ static void input_scan(void)
 			if (plat_sticks(c)) plat_sticks_use(c);
 			stick_sync();
 		}
+		else if (BIT_IS_SET(keys, BTN_TOUCH)) { has_touch = true; kept = false; }
 		else if (fd_keys < 0  && BIT_IS_SET(keys, KEY_VOLUMEUP))        fd_keys = fd;
 		else if (fd_power < 0 && BIT_IS_SET(keys, KEY_POWER))           fd_power = fd;
 		else if (jack_fd < 0  && BIT_IS_SET(sw, SW_HEADPHONE_INSERT))   jack_fd = fd;

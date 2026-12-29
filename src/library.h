@@ -17,7 +17,8 @@ typedef struct {
 	                       * "Chrono Trigger" rather than the cataloging that
 	                       * follows it. */
 	char file[LIB_PATH];  /* launch path relative to Roms/<folder>: a filename,
-	                       * or "<folder>/<disc>" for a disc-folder game */
+	                       * or "<folder>/<disc>" for a disc-folder game, or
+	                       * "<folder>" for a game that is one */
 	/* The ROM's mtime, for the recently-added sort order.
 	 *
 	 * The scan did not stat files before this - readdir's d_type answers the
@@ -52,7 +53,11 @@ typedef struct {
 } game_list;
 
 /* Scan Roms/<folder> for files whose extension appears in exts (a comma or
- * space separated list, without dots; empty means take everything). */
+ * space separated list, without dots; empty means take everything). "/" is a
+ * shelf whose games are folders, as ScummVM's are: each folder with something
+ * in it is one, launched by the .scummvm file in it or else as itself. */
+/* Whether a shelf's games are folders, by its exts */
+bool lib_is_folders(const char *exts);
 /* Whether a filename is a disc image rather than a cartridge. */
 bool lib_is_disc(const char *name);
 

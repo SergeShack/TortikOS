@@ -34,6 +34,7 @@ static const struct { const char *folder; int id; } SYS[] = {
 	{ "Saturn",               22 },
 	{ "PlayStation",          57 },
 	{ "Nintendo 64",          14 },
+	{ "ScummVM",             123 },
 	{ "Neo Geo Pocket",       25 },
 	{ "Game Boy Color",       10 },
 	{ "Neo Geo Pocket Color", 82 },

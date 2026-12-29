@@ -172,6 +172,9 @@ void plat_resident_low_battery(int level);
 /* Whether a gamepad is player 2 - Diatom's PLAYER2 - or plays beside the
  * device's own buttons as player 1. */
 void plat_resident_player2(bool on);
+/* The touchscreen is a light gun in port 1, or the pad is there: kept and sent
+ * as player 2 is. */
+void plat_resident_gun(bool on);
 /* Which ears hear what - Diatom's CHANNELS: "stereo", "mono", "left" or
  * "right", already decided for where Diatom's sound goes (src/audioout.h).
  * Sent like quiet: on a change, and before every RUN. */
@@ -338,6 +341,8 @@ int plat_battery_empty_mv(void);
  * hides everything that needs it (src/sys_menu.h). */
 bool plat_has_wifi(void);
 bool plat_has_bluetooth(void);
+/* A touchscreen, which a game can use; the menus don't */
+bool plat_has_touch(void);
 
 /* How many gamepads are connected, beside the device's own buttons. 0 on a
  * device that takes none. */

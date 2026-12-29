@@ -64,7 +64,14 @@ cp "$VENDOR_DIR/cores/"*.so "$P/cores/"
 # And a device's own, whose cores are built for it alone (CORES_DIR)
 if [ -f "$ROOT/config/systems-$DEVICE.cfg" ]; then
 	grep '^sys|' "$ROOT/config/systems-$DEVICE.cfg" >> "$P/systems.cfg"
-	for d in ${CORES_DIR:-}; do cp "$d/"*_libretro.so "$P/cores/"; done
+	# A core with files of its own has them in a folder named after it
+	for d in ${CORES_DIR:-}; do
+		cp "$d/"*_libretro.so "$P/cores/"
+		for so in "$d/"*_libretro.so; do
+			own=$(basename "$so" _libretro.so)
+			[ ! -d "$d/$own" ] || cp -R "$d/$own" "$P/cores/"
+		done
+	done
 fi
 cp -R "$ROOT/res/cards/." "$P/cards/"     # the classic/ and fancy/ sets
 cp "$ROOT/res/fonts/menu.ttf" "$P/"       # the UI face, and the in-game menu's

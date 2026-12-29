@@ -9262,6 +9262,43 @@ static void gm_toggle_pad(app *a)
 	plat_resident_player2(g_player2 && gm_two_players(gm_tag(a)));
 }
 
+/* The touchscreen as a light gun, for the games that have one: a game's own
+ * setting, as with the gun in the others find no pad. */
+static void gun_key(const system_cfg *s, const char *file, char *out, size_t n)
+{
+	snprintf(out, n, "gun.%s.%s", s->tag, file);
+}
+
+static bool gun_wanted(const system_cfg *s, const char *file)
+{
+	char key[LIB_PATH + 16];
+
+	if (!plat_has_touch() || !gm_has_gun(s->tag)) return false;
+	gun_key(s, file, key, sizeof key);
+	return db_get_int(db_lib(), key, 0) != 0;
+}
+
+/* The running game's console and file */
+static const system_cfg *gm_game(app *a, const char **file)
+{
+	sysview *v = &a->view[a->sys_cursor];
+
+	*file = v->list.items[v->cursor].file;
+	return &a->sys.systems[shelf_owner(a, a->sys_cursor, v->cursor)];
+}
+
+static void gm_toggle_gun(app *a)
+{
+	const char *file;
+	const system_cfg *s = gm_game(a, &file);
+	char key[LIB_PATH + 16];
+	bool on = !gun_wanted(s, file);
+
+	gun_key(s, file, key, sizeof key);
+	db_set_int(db_lib(), key, on);
+	plat_resident_gun(on);
+}
+
 /* What the in-game menu needs from the app, handed to gm_rows to become rows.
  * Same split as everywhere else. `pads` is how many gamepads there are. */
 static int gm_build(app *a, menu_row *out, gm_bufs *b, int pads)
@@ -9277,6 +9314,14 @@ static int gm_build(app *a, menu_row *out, gm_bufs *b, int pads)
 	u.disc   = plat_resident_disc(&u.discs);
 	u.pad    = pads > 0 && gm_two_players(gm_tag(a));
 	u.player2 = g_player2;
+	{
+		const char *file;
+		const system_cfg *s = gm_game(a, &file);
+
+		u.touch = plat_has_touch() && gm_has_gun(s->tag);
+		u.gun   = gun_wanted(s, file);
+		u.own_saves = gm_own_saves(s->tag);
+	}
 	return gm_rows(&u, out, b);
 }
 
@@ -11812,6 +11857,7 @@ typedef struct {
 	gm_bufs      bufs;
 	menu_style   st;
 	bool         resume;
+	int          pads;     /* gamepads, as the rows on the screen have it */
 } gm_ctx;
 
 static int gm_menu_build(void *ctx, menu_row *rows, int max,
@@ -11821,7 +11867,8 @@ static int gm_menu_build(void *ctx, menu_row *rows, int max,
 
 	(void)max;
 	*heading = NULL;       /* no title: the game behind it is the title */
-	return gm_build(c->a, rows, &c->bufs, plat_gamepads());
+	c->pads = plat_gamepads();
+	return gm_build(c->a, rows, &c->bufs, c->pads);
 }
 
 /* The paused game, not the shelf. Diatom reports its rect with every DISPLAY
@@ -11859,7 +11906,7 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	int discs;
 
 	plat_resident_disc(&discs);
-	sel = gm_row_at(sel, discs);
+	sel = gm_row_at(sel, discs, c->pads > 0 && gm_two_players(gm_tag(a)));
 
 	/* Applied to the running game at once, not on resume: the whole point of
 	 * this row being here rather than on the shelf is judging the mode against
@@ -11881,6 +11928,10 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	}
 	if (sel == GM_PAD && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
 		gm_toggle_pad(a);
+		return MENU_STAY;
+	}
+	if (sel == GM_GUN && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
+		gm_toggle_gun(a);
 		return MENU_STAY;
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;
@@ -12081,14 +12132,24 @@ static void respawn_resident(app *a)
  * reads. launch lets a disc through with any of them there, and a core without
  * the right one refuses it with nothing said, so the ones missing are named
  * then, a line each: two on one line are wider than the panel. "may", because
- * it refuses a broken disc the same way. */
-static void region_bios_say(app *a, const system_cfg *s, const game_entry *g,
+ * it refuses a broken disc the same way.
+ *
+ * ScummVM refuses a folder whose files it doesn't know. */
+static void refused_say(app *a, const system_cfg *s, const game_entry *g,
                             const char *dir)
 {
 	char all[CFG_STR], fw[CFG_STR * 3], line[4][CFG_STR + 32], *one, *next = all;
 	menu_row rows[4];
 	int n = 0;
 
+	if (!strcmp(s->tag, "SCUMMVM")) {
+		wait_panel(a, g->title, "ScummVM knows no such game");
+		SDL_Delay(2500);
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		render(a);
+		return;
+	}
 	if (strcmp(s->tag, "SCD") != 0) return;
 	snprintf(all, sizeof all, "%s", s->disc_bios);
 	while (n < 4 && (one = strsep(&next, ",")) != NULL) {
@@ -12263,6 +12324,7 @@ static void launch(app *a)
 	/* And who a gamepad is: never player 2 where there was no second pad, or
 	 * it would do nothing there. */
 	plat_resident_player2(g_player2 && gm_two_players(s->tag));
+	plat_resident_gun(gun_wanted(s, romfile));
 
 	/* A game resumed at boot waited 71 and 47 ms for the resident on the
 	 * Pixel 2 (2026-10-05, a DAC plugged in), where it had been falling back
@@ -12543,7 +12605,7 @@ static void launch(app *a)
 	 * draws and presents exactly once. */
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
-	if (refused) region_bios_say(a, s, &v->list.items[v->cursor], bios);
+	if (refused) refused_say(a, s, &v->list.items[v->cursor], bios);
 }
 
 /* ---------- a card from the systems row ----------------------------------- */

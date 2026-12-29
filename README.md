@@ -66,7 +66,8 @@ TortikOS has its own versions, which don't follow TortOS's: what a new TortOS br
 - **HDMI:** plug a screen in and the picture moves to it, in the menu or in the middle of a game; unplug it and the picture comes back. Sound goes with it when the screen says it takes sound. If the screen has no speakers of its own, **Audio Output > Speaker** keeps the sound on the device.
 - **Updating** over Wi-Fi, from **MENU > System Update**, or over the USB cable, from the page **Down To The Wire** opens on a computer: games, music, saves and settings stay on the card. If the power goes while it writes, turn the device on again and it carries on.
 - **Coming from 2.3.1 or before**, which has no System Update: the new version is written to the card as the first was, so copy the saves, games and BIOS files off it before.
-- **Not there yet:** the RG ARC-D's touchscreen.
+- **ScummVM** has adventure and role-playing games made for computers. Each game is a folder in `Roms/ScummVM` with the game's own files in it, unpacked, and the folder's name is the game's in the menu. The d-pad or the left stick moves the pointer, A and B are the mouse's buttons, X is Space, Y is Escape, L1 skips a line, R1 slows the pointer, SELECT is a keyboard on the screen and START is ScummVM's own menu, where games are saved and loaded: there are no save states and no rewind.
+- **Touchscreen**, on the RG ARC-D: in ScummVM, a tap is a click, a longer one the right button, and a finger drawn along moves the pointer. In a Saturn game made for a light gun, **Touch Gun** in the in-game menu makes the screen the gun: a tap shoots there, R1 shoots off the screen, which reloads, and START is START. It is kept for each game. The menus don't use the touchscreen, and it is off while a screen is on HDMI.
 
 The TortOS Installer doesn't know these devices. Please report problems [here](https://github.com/SergeShack/TortikOS/issues), not to TortOS.
 
@@ -119,6 +120,7 @@ The rest of this page is TortOS's own, written for the TrimUI Brick, Brick Hamme
 | Saturn, on the RG353VS and RG ARC-D | `Roms/Saturn` | `.m3u` `.chd` `.cue` `.ccd` `.mds` `.iso` `.zip` | Yabanjin |
 | PlayStation, on the RG353VS and RG ARC-D | `Roms/PlayStation` | `.m3u` `.chd` `.cue` `.pbp` | PCSX ReARMed |
 | Nintendo 64, on the RG353VS and RG ARC-D | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` `.zip` | Mupen64Plus-Next |
+| ScummVM, on the RG353VS and RG ARC-D | `Roms/ScummVM` | a folder for each game | ScummVM |
 
 **BIOS files** go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce`, Sega CD games the one of their region, `bios_CD_U.bin` (USA), `bios_CD_E.bin` (Europe) or `bios_CD_J.bin` (Japan), and Saturn games any one of `mpr-17933.bin`, `sega_101.bin` and `saturn_bios.bin`. PlayStation games run without one, though more of them with, such as `scph5501.bin`. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation.
 

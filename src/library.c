@@ -90,6 +90,35 @@ static bool folder_launch_file(const char *dirpath, char *out, size_t outsz)
 	return true;
 }
 
+bool lib_is_folders(const char *exts) { return exts && !strcmp(exts, "/"); }
+
+/* What to launch of a game that is a folder: the file that names the game, for
+ * ScummVM to go by, or the folder, whose game it finds by the files. False when
+ * there is nothing in it. */
+static bool folder_game(const char *dirpath, const char *name, char *out, size_t outsz)
+{
+	DIR *d = opendir(dirpath);
+	struct dirent *e;
+	char pick[LIB_NAME] = "";
+	bool any = false;
+
+	if (!d) return false;
+	while ((e = readdir(d))) {
+		const char *ext;
+
+		if (e->d_name[0] == '.') continue;
+		any = true;
+		ext = ext_of(e->d_name);
+		if (ext && !strcasecmp(ext, "scummvm") &&
+		    (!pick[0] || strcasecmp(e->d_name, pick) < 0))
+			snprintf(pick, sizeof pick, "%s", e->d_name);
+	}
+	closedir(d);
+	if (pick[0]) snprintf(out, outsz, "%s/%s", name, pick);
+	else         snprintf(out, outsz, "%s", name);
+	return any;
+}
+
 static int game_cmp(const void *pa, const void *pb)
 {
 	return strcasecmp(((const game_entry *)pa)->name, ((const game_entry *)pb)->name);
@@ -236,15 +265,21 @@ bool lib_scan(const char *roms_root, const char *folder, const char *exts,
 	files_n = n;
 	rewinddir(d);
 	while ((e = readdir(d))) {
-		char full[LIB_PATH * 3], inside[LIB_NAME];
-		bool shadowed = false;
+		char full[LIB_PATH * 3], inside[LIB_NAME], file[LIB_PATH];
+		bool shadowed = false, found;
 		if (e->d_name[0] == '.') continue;
 		snprintf(full, sizeof full, "%s/%s", dirpath, e->d_name);
 		if (!is_dir(full, e)) continue;
 		for (int k = 0; k < files_n; k++)
 			if (strcasecmp(list[k].name, e->d_name) == 0) { shadowed = true; break; }
 		if (shadowed) continue;
-		if (!folder_launch_file(full, inside, sizeof inside)) {
+		if (lib_is_folders(exts)) {
+			found = folder_game(full, e->d_name, file, sizeof file);
+		} else {
+			found = folder_launch_file(full, inside, sizeof inside);
+			if (found) snprintf(file, sizeof file, "%s/%s", e->d_name, inside);
+		}
+		if (!found) {
 			char shown[LIB_NAME];
 
 			snprintf(shown, sizeof shown, "%.*s/", LIB_NAME - 2, e->d_name);
@@ -261,7 +296,7 @@ bool lib_scan(const char *roms_root, const char *folder, const char *exts,
 			cap *= 2;
 		}
 		memset(&list[n], 0, sizeof list[n]);
-		snprintf(list[n].file, sizeof list[n].file, "%s/%s", e->d_name, inside);
+		snprintf(list[n].file, sizeof list[n].file, "%s", file);
 		snprintf(list[n].name, sizeof list[n].name, "%s", e->d_name);
 		{   /* The FOLDER's mtime, not the disc image's. The folder is the
 		     * game here, and copying a disc into it touches the folder. */

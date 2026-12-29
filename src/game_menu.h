@@ -103,12 +103,14 @@ int gi_rows(menu_row *out, const game_info *gi, bool net);
 typedef enum {
 	GM_CONTINUE, GM_SAVE, GM_LOAD, GM_DISPLAY, GM_CHEEVOS, GM_RESET, GM_QUIT,
 	GM_ROWS,
-	/* Only for a game on several discs, and only while a gamepad is
-	 * connected, so they aren't counted above: the rows keep their places
-	 * whether these are there or not, and they come last. With no Disc row
-	 * Gamepad is in its place, so ask gm_row_at what a row is. */
+	/* Only for a game on several discs, only while a gamepad is connected,
+	 * and only for a Saturn game on a device with a touchscreen, so they
+	 * aren't counted above: the rows keep their places whether these are there
+	 * or not, and they come last. One that is missing leaves its place to the
+	 * next, so ask gm_row_at what a row is. */
 	GM_DISC = GM_ROWS,
 	GM_PAD,
+	GM_GUN,
 	GM_MAX
 } gm_row;
 
@@ -121,6 +123,9 @@ typedef struct {
 	int         discs;    /* 0 or 1: no Disc row */
 	bool        pad;      /* a gamepad, on a console with two players */
 	bool        player2;  /* and it is the second */
+	bool        touch;    /* a touchscreen, on a console with a light gun */
+	bool        gun;      /* and it is the gun, in place of the pad */
+	bool        own_saves;  /* the game is saved in a menu of its own */
 } gm_ui;
 
 /* Where the Cheevos row's text lives; the caller owns it, because a row holds
@@ -129,8 +134,15 @@ typedef struct { char cheevos[24], disc[24]; } gm_bufs;
 
 int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b);
 
-/* What row `sel` is, on a game of `discs` discs. */
-gm_row gm_row_at(int sel, int discs);
+/* What row `sel` is, on a game of `discs` discs, with a gamepad's row or not. */
+gm_row gm_row_at(int sel, int discs, bool pad);
+
+/* Whether a console, by its tag, had a light gun that its core has too. */
+bool gm_has_gun(const char *tag);
+
+/* Whether a console's games are saved by themselves alone, in a menu START
+ * opens: ScummVM's, which has no states. */
+bool gm_own_saves(const char *tag);
 
 /* Whether a console, by its tag, had a second pad to play with. A handheld's
  * second player had a handheld of their own. */

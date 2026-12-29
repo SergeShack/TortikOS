@@ -947,7 +947,7 @@ static void ingame_rows(void)
 	int got[GM_MAX], n, k;
 
 	u.dmode = "Native"; u.earned = 12; u.total = 40; u.disc = 0; u.discs = 0;
-	u.pad = false; u.player2 = false;
+	u.pad = false; u.player2 = false; u.touch = false; u.gun = false; u.own_saves = false;
 	n = gm_rows(&u, rows, &b);
 
 	printf("in-game menu, a game with a set:\n");
@@ -982,16 +982,42 @@ static void ingame_rows(void)
 	printf("in-game menu, with a gamepad:\n");
 	u.pad = true;
 	n = gm_rows(&u, rows, &b);
-	ck(n == GM_MAX && !strcmp(rows[GM_PAD].label, "Gamepad"), "Gamepad follows Disc");
-	ck(gm_row_at(GM_DISC, u.discs) == GM_DISC && gm_row_at(GM_PAD, u.discs) == GM_PAD,
+	ck(n == GM_PAD + 1 && !strcmp(rows[GM_PAD].label, "Gamepad"), "Gamepad follows Disc");
+	ck(gm_row_at(GM_DISC, u.discs, true) == GM_DISC && gm_row_at(GM_PAD, u.discs, true) == GM_PAD,
 	   "and each is itself");
 	ck(!strcmp(val(&rows[GM_PAD]), "Player 1"), "player 1, beside the device");
 	u.player2 = true; u.disc = 0; u.discs = 0;
 	n = gm_rows(&u, rows, &b);
 	ck(n == GM_ROWS + 1 && !strcmp(rows[n - 1].label, "Gamepad"), "alone it takes Disc's place");
-	ck(gm_row_at(n - 1, u.discs) == GM_PAD, "and is still Gamepad to a key");
-	ck(gm_row_at(GM_QUIT, u.discs) == GM_QUIT, "the others are where they were");
+	ck(gm_row_at(n - 1, u.discs, true) == GM_PAD, "and is still Gamepad to a key");
+	ck(gm_row_at(GM_QUIT, u.discs, true) == GM_QUIT, "the others are where they were");
 	ck(!strcmp(val(&rows[n - 1]), "Player 2"), "player 2 says so");
+
+	printf("in-game menu, with a touchscreen and a light gun:\n");
+	u.touch = true;
+	n = gm_rows(&u, rows, &b);
+	ck(!strcmp(rows[n - 1].label, "Touch Gun") && !strcmp(val(&rows[n - 1]), "Off"), "Touch Gun is last, and off");
+	ck(gm_row_at(n - 1, 0, true) == GM_GUN && gm_row_at(n - 2, 0, true) == GM_PAD, "after Gamepad");
+	u.pad = false; u.gun = true;
+	n = gm_rows(&u, rows, &b);
+	ck(n == GM_ROWS + 1 && !strcmp(val(&rows[n - 1]), "On") && gm_row_at(n - 1, 0, false) == GM_GUN, "alone it is the first of them");
+	u.discs = 2; u.disc = 1;
+	n = gm_rows(&u, rows, &b);
+	ck(gm_row_at(n - 1, 2, false) == GM_GUN && gm_row_at(n - 2, 2, false) == GM_DISC, "and after Disc with no gamepad");
+	u.pad = true;
+	n = gm_rows(&u, rows, &b);
+	ck(n == GM_MAX && gm_row_at(n - 1, 2, true) == GM_GUN, "with all three it is itself");
+	ck(gm_has_gun("SAT") && !gm_has_gun("MD") && !gm_has_gun(NULL), "the Saturn's core has a gun");
+
+	printf("in-game menu, ScummVM:\n");
+	u = (gm_ui){ .dmode = "Native", .own_saves = gm_own_saves("SCUMMVM") };
+	n = gm_rows(&u, rows, &b);
+	k = reachable(rows, n, got, GM_ROWS);
+	ck(!holds(got, k, GM_SAVE) && !holds(got, k, GM_LOAD) && !strcmp(val(&rows[GM_SAVE]), "START in game"),
+	   "Save and Load say where they are, and do nothing");
+	ck(holds(got, k, GM_RESET) && holds(got, k, GM_QUIT), "the rest work");
+	ck(!gm_own_saves("SAT"), "no other console's do");
+
 	ck(gm_two_players("NES") && gm_two_players("PS") && gm_two_players("SAT"),
 	   "consoles have a second player");
 	ck(!gm_two_players("GB") && !gm_two_players("GBA") && !gm_two_players("GG") &&
