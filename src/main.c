@@ -5197,17 +5197,20 @@ static int menu_build(app *a, screen_id screen, int sys,
  * not: this began as the Wi-Fi screen's own and said "Wi-Fi" over every
  * message it was given, so signing in to RetroAchievements and fetching a set
  * both announced themselves as Wi-Fi. */
-static void wait_panel(app *a, const char *heading, const char *msg)
+static void wait_rows(app *a, const char *heading, const menu_row *rows, int n)
 {
-	menu_row row = { msg, NULL, false };
-
 	draw_shelf(a);
 	SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(a->r, 0, 0, 0, 120);
 	SDL_RenderFillRect(a->r, NULL);
-	menu_draw(a, heading, &row, 1, -1, 0, MENU_ACCENT);
+	menu_draw(a, heading, rows, n, -1, 0, MENU_ACCENT);
 	plat_draw_osd(a->r);
 	plat_present();
+}
+
+static void wait_panel(app *a, const char *heading, const char *msg)
+{
+	wait_rows(a, heading, &(menu_row){ msg, NULL, false }, 1);
 }
 
 /* MENU CLOSES THE WHOLE MENU, from any depth in it. B is back one level.
@@ -12074,6 +12077,35 @@ static void respawn_resident(app *a)
 	plat_spawn_detached(argv, NULL, P_ROOT);
 }
 
+/* The Sega CD's BIOS is one of three by the disc's region, which only the core
+ * reads. launch lets a disc through with any of them there, and a core without
+ * the right one refuses it with nothing said, so the ones missing are named
+ * then, a line each: two on one line are wider than the panel. "may", because
+ * it refuses a broken disc the same way. */
+static void region_bios_say(app *a, const system_cfg *s, const game_entry *g,
+                            const char *dir)
+{
+	char all[CFG_STR], fw[CFG_STR * 3], line[4][CFG_STR + 32], *one, *next = all;
+	menu_row rows[4];
+	int n = 0;
+
+	if (strcmp(s->tag, "SCD") != 0) return;
+	snprintf(all, sizeof all, "%s", s->disc_bios);
+	while (n < 4 && (one = strsep(&next, ",")) != NULL) {
+		snprintf(fw, sizeof fw, "%s/%s", dir, one);
+		if (access(fw, R_OK) == 0) continue;
+		snprintf(line[n], sizeof line[n], "%s Bios/%s", n ? "or" : "may need", one);
+		rows[n] = (menu_row){ line[n], NULL, false };
+		n++;
+	}
+	if (!n) return;
+	wait_rows(a, g->title, rows, n);
+	SDL_Delay(3500);
+	plat_input_flush();
+	memset(&a->in, 0, sizeof a->in);
+	render(a);
+}
+
 static void launch(app *a)
 {
 	sysview *v = &a->view[a->sys_cursor];
@@ -12094,7 +12126,7 @@ static void launch(app *a)
 	 * already 18 full, and a silent bound check would have dropped every
 	 * option rather than failing loudly. */
 	char *argv[20 + 2 * 32];
-	bool resident = false, want_menu;
+	bool resident = false, refused = false, want_menu;
 	unsigned waited;
 	int n = 0;
 
@@ -12441,7 +12473,12 @@ static void launch(app *a)
 			}
 		}
 		argv[n] = NULL;
-		fprintf(stderr, "diatom exited %d\n", plat_run(argv, NULL, P_ROOT));
+		{
+			int rc = plat_run(argv, NULL, P_ROOT);
+
+			refused = rc == 4;      /* the core wouldn't take the game */
+			fprintf(stderr, "diatom exited %d\n", rc);
+		}
 
 		if (!plat_video_init() || !plat_input_init()) { a->running = false; return; }
 		a->r = plat_renderer();
@@ -12506,6 +12543,7 @@ static void launch(app *a)
 	 * draws and presents exactly once. */
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
+	if (refused) region_bios_say(a, s, &v->list.items[v->cursor], bios);
 }
 
 /* ---------- a card from the systems row ----------------------------------- */
