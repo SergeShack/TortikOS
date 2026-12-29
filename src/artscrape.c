@@ -86,7 +86,7 @@ static const struct { const char *folder, *remote, *remote2; } MAP[] = {
 	{ "Master System",    "Sega - Master System - Mark III", NULL },
 	{ "Game Gear",        "Sega - Game Gear", NULL },
 	{ "Sega CD",          "Sega - Mega-CD - Sega CD", NULL },
-	{ "Sega 32X",         "Sega - 32X", NULL },
+	{ "32X",              "Sega - 32X", NULL },
 	{ "Saturn",           "Sega - Saturn", NULL },
 	{ "PlayStation",      "Sony - PlayStation", NULL },
 	{ "Nintendo 64",      "Nintendo - Nintendo 64", NULL },
