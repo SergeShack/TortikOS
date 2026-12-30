@@ -147,7 +147,7 @@ If the power goes while it writes, turn the console on again and it carries on.
 - **Sega 32X** games don't run from `Roms/Genesis`.
 - **Saturn** games as CloneCD images (`.ccd`) crash the emulator. Use `.cue` or `.chd`.
 - **Nintendo 64:** not every game runs at full speed.
-- **ScummVM** has adventure and role-playing games made for computers. It isn't in the image: the first time you open its shelf, the device downloads it over Wi-Fi, about 80 MB, and it stays on the card through updates. Without Wi-Fi, put `TortikOS-scummvm-<version>.tar.xz` from the same release in `Roms/ScummVM`, and the shelf installs it from there. Each game is a folder in `Roms/ScummVM` with the game's own files in it, unpacked, and the folder's name is the game's in the menu.
+- **ScummVM** has adventure and role-playing games made for computers. It isn't in the image: the first time you open its shelf, the device downloads it over Wi-Fi, about 70 MB, and it stays on the card through updates. Without Wi-Fi, put `TortikOS-scummvm-<version>.tar.xz` from the same release in `Roms/ScummVM`, and the shelf installs it from there. Each game is a folder in `Roms/ScummVM` with the game's own files in it, unpacked, or in a folder inside it as on the game's CD, and the folder's name is the game's in the menu.
 
 ### BIOS files
 
