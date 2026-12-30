@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="#anbernic-rg353vs-rg-arc-d-and-rg-arc-s">Install</a> &nbsp;·&nbsp;
+  <a href="https://github.com/SergeShack/TortikOS/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#supported-systems">Systems</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#faq">FAQ</a>
@@ -26,79 +27,99 @@ https://github.com/user-attachments/assets/09b52bf2-bdb6-4a93-8613-27059d825ebf
 
 <table>
   <tr>
-    <td align="center" colspan="2"><img src="res/readme/systems.png" width="240" alt="The consoles row"><br><sub>Scroll horizontally</sub></td>
-    <td align="center" colspan="2"><img src="res/readme/vertical.png" width="240" alt="The shelf standing on end"><br><sub>Vertically</sub></td>
-    <td align="center" colspan="2"><img src="res/readme/cubic.png" width="240" alt="The cube"><br><sub>Or as a cube</sub></td>
+    <td align="center"><img src="res/readme/systems.png" width="240" alt="The consoles row"><br><sub>Scroll horizontally</sub></td>
+    <td align="center"><img src="res/readme/vertical.png" width="240" alt="The shelf standing on end"><br><sub>Vertically</sub></td>
+    <td align="center"><img src="res/readme/cubic.png" width="240" alt="The cube"><br><sub>Or as a cube</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="res/readme/info.png" width="240" alt="A game's details"><br><sub>A game's details, one button away</sub></td>
-    <td align="center" colspan="2"><img src="res/readme/cheevos.png" width="240" alt="An achievements list"><br><sub>RetroAchievements on the device</sub></td>
-    <td align="center" colspan="2"><img src="res/readme/menu.png" width="240" alt="The TortOS menu"><br><sub>The Brick's settings in one menu</sub></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="3"><img src="res/readme/muse.png" width="240" alt="Muse's shelf of albums, with xx in focus"><br><sub>Your albums, in Muse</sub></td>
-    <td align="center" colspan="3"><img src="res/readme/nowplaying.png" width="240" alt="Muse's Now Playing"><br><sub>Now Playing, on SELECT or START from anywhere</sub></td>
+    <td align="center"><img src="res/readme/saturn.png" width="240" alt="Saturn's card, between Sega 32X and PlayStation"><br><sub>Saturn, PlayStation, Nintendo 64 and more</sub></td>
+    <td align="center"><img src="res/readme/cheevos.png" width="240" alt="An achievements list"><br><sub>RetroAchievements on the device</sub></td>
+    <td align="center"><img src="res/readme/menu.png" width="240" alt="The main menu"><br><sub>All settings in one menu</sub></td>
   </tr>
 </table>
 
 </div>
 
-<a name="anbernic-rg353vs-and-rg-arc-d"></a>
+## Why TortikOS
 
-## Anbernic RG353VS, RG ARC-D and RG ARC-S
-
-Write `TortikOS-v<version>-rk3566.img.xz` to a card with any program that writes disk images, such as Rufus or balenaEtcher. It erases the whole card. The first start makes a partition called `TORTOS` over the rest of it, where the games go.
-
-TortikOS has its own versions, which don't follow TortOS's: what a new TortOS brings is taken over only where it suits a games console. Up to 2.3.1 the port was called TortOS too, and the card's `TORTOS` partition and `TortOS` folder still are.
-
-- **RG ARC-D:** the card goes in TF1, and the power button starts it. Android stays as it is: hold the function button while you turn the device on, until it buzzes, and Android starts with the card in.
-- **RG ARC-S:** confirmed by a user, who reports that everything works well. It hasn't been tested here. What this page says of the RG ARC-D goes for it too, except Android and the touchscreen, which it doesn't have.
-- **RG353VS:** the card goes in TF1. For Down To The Wire, the cable goes in the port marked DC.
-- **Buttons:** the function button is MENU. On the RG ARC-D, C and Z are R1 and L1, but in Genesis, Sega CD and Sega 32X games all six buttons are the ones they are labelled as.
-- **Sega CD** needs the BIOS of the game's region, as below. Each game has its own save memory, a `.brm` file in `Saves/`. A game on several discs is an `.m3u`, as on Saturn.
-- **Sega 32X** games go in `Roms/32X`. In `Roms/Genesis` they don't run.
-- **Saturn** needs a BIOS, as below. A game on several discs gets a Disc row in the in-game menu.
-- **PlayStation** has discs the same way. The RG353VS's sticks are a DualShock's, and a gamepad's are too when it is connected before the game starts. Pressing a stick in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off. The RG ARC-D has no sticks, so a game that needs them needs a gamepad there.
-- **Nintendo 64** is new, and not every game runs at full speed. B is the pad's A, Y its B, L2 its Z, and the right stick the C buttons; with R2 held, the four face buttons are the C buttons too. On the RG ARC-D the d-pad is the stick; a tap of SELECT makes it the pad's own d-pad, for the games that need that, and another tap makes it the stick again. Holding SELECT switches it for as long as it is held; A and B are what they say, X, Y, Z and C are C left, up, right and down, and L2 and R2 are both Z.
-- **Sticks**, on the RG353VS: **MENU > Analog Sticks** calibrates them, sets the dead zones at the center and at the edge of each, and shows where they are. It counts in the menus and in games. A gamepad's sticks stay as they are.
-- **Bluetooth** headphones and gamepads, from **MENU > Bluetooth**. A gamepad plays as player 1, beside the device's own buttons, or as player 2, as below.
-- **Two players:** with a gamepad connected, the in-game menu has a **Gamepad** row. Player 2 there makes the gamepad the second player's, and the device's own buttons are the first's. With two gamepads, the one connected first is player 2 and the other plays as player 1. The choice is kept for every console with a second pad, which the handhelds don't have: there a gamepad is always player 1.
-- **HDMI:** plug a screen in and the picture moves to it, in the menu or in the middle of a game; unplug it and the picture comes back. Sound goes with it when the screen says it takes sound. If the screen has no speakers of its own, **Audio Output > Speaker** keeps the sound on the device.
-- **Updating** over Wi-Fi, from **MENU > System Update**, or over the USB cable, from the page **Down To The Wire** opens on a computer: games, music, saves and settings stay on the card. If the power goes while it writes, turn the device on again and it carries on.
-- **Coming from 2.3.1 or before**, which has no System Update: the new version is written to the card as the first was, so copy the saves, games and BIOS files off it before.
-- **ScummVM** has adventure and role-playing games made for computers. It isn't in the image: the first time its shelf is opened, the device downloads it over Wi-Fi, about 80 MB, and it stays on the card through updates. Without Wi-Fi, put `TortikOS-scummvm-<version>.tar.xz` from the same release in `Roms/ScummVM`, and the shelf installs it from there. Each game is a folder in `Roms/ScummVM` with the game's own files in it, unpacked, and the folder's name is the game's in the menu. The d-pad or the left stick moves the pointer, A and B are the mouse's buttons, X is Space, Y is Escape, L1 skips a line, R1 slows the pointer, SELECT is a keyboard on the screen and START is ScummVM's own menu, where games are saved and loaded: there are no save states and no rewind.
-- **Touchscreen**, on the RG ARC-D: in ScummVM, a tap is a click, a longer one the right button, and a finger drawn along moves the pointer. In a Saturn game made for a light gun, **Touch Gun** in the in-game menu makes the screen the gun: a tap shoots there, R1 shoots off the screen, which reloads, and START is START. It is kept for each game. The menus don't use the touchscreen, and it is off while a screen is on HDMI.
-
-The TortOS Installer doesn't know these devices. Please report problems [here](https://github.com/SergeShack/TortikOS/issues), not to TortOS.
-
-The rest of this page is TortOS's own, written for the TrimUI Brick, Brick Hammer and GKD Pixel 2. Most of it holds here too; installing doesn't.
-
-## Why TortOS
-
-**Games start the moment you press A.** The emulator is already running before you choose anything, so nothing loads between you and the game, even when you switch consoles.
+**Games start the moment you press A.** The emulator is already running before you choose anything.
 
 **You pick up exactly where you left off.** Quit from the menu or just press the power button. The game is saved on the way out, and next time it continues from that moment.
 
-**Everything happens on the handheld.** Join Wi-Fi, fetch box art, sign in to RetroAchievements, pair headphones and send games over from your phone, all on the Brick. You need a computer once, to set up the card.
+**Everything happens on the handheld.** Join Wi-Fi, fetch box art, sign in to RetroAchievements, pair headphones and gamepads, send games over from your phone and install updates. You need a computer once, to set up the card.
 
-**Your Brick stays yours.** TortOS runs from the SD card and changes nothing on the Brick itself. Take the card out and the Brick boots its own system again.
+**Your console stays yours.** TortikOS runs from the SD card and changes nothing on the console itself.
+
+## Supported consoles
+
+One card image starts any of them.
+
+| Console | Status | Good to know |
+|---|---|---|
+| **RG353VS** | Tested | Two analog sticks, with calibration and dead zones in **MENU > Analog Sticks** |
+| **RG ARC-D** | Tested | Android stays as it is. The touchscreen works in ScummVM and as a light gun on Saturn |
+| **RG ARC-S** | A user reports that everything works | Not tested here. What this page says of the RG ARC-D goes for it too, except Android and the touchscreen, which it doesn't have |
+
+<a name="anbernic-rg353vs-and-rg-arc-d"></a>
+<a name="anbernic-rg353vs-rg-arc-d-and-rg-arc-s"></a>
+
+## Install
+
+You need a microSD card and, just this once, a computer.
+
+1. **Download** `TortikOS-v<version>-rk3566.img.xz` from [Releases](https://github.com/SergeShack/TortikOS/releases/latest).
+2. **Write it to the card** with any program that writes disk images, such as Rufus or balenaEtcher. **It erases the whole card.**
+3. **Put the card in TF1 and turn the console on.** The first start makes a partition called `TORTOS` over the rest of the card, for games, saves and music.
+4. **Set the time zone** under **MENU > Date & Time**. The function button is MENU. Wi-Fi sets the clock whenever it connects; without it, set the time there too.
+5. **Add games** and [BIOS files](#bios-files): put the card back in the computer, where it shows up as `TORTOS`, or send them over [Wi-Fi or the USB cable](#adding-games).
+
+**Android on the RG ARC-D:** hold the function button while you turn the console on, until it buzzes, and Android starts with the card in.
+
+**To remove TortikOS,** take the card out. Everything it keeps is on the card, Wi-Fi passwords included, so erase it before you give it away.
+
+### Updating
+
+Games, music, saves and settings stay on the card. An update needs the charger, or more than 10% battery.
+
+- **Over Wi-Fi:** **MENU > System Update** downloads the new version, checks it and installs it. The shelf says when one is out.
+- **Over the USB cable:** open **MENU > Down To The Wire**, then its page in a browser on your computer. When a newer version is out, the page offers it, and you confirm on the console.
+
+If the power goes while it writes, turn the console on again and it carries on.
+
+**Coming from 2.3.1 or before,** which has no System Update: write the new version to the card as the first was. That erases the card, so copy the saves, games and BIOS files off it first.
+
+### Adding games
+
+<img align="right" width="360" src="res/readme/hare.png" alt="Over The Hare, with a browser connected">
+
+**Over Wi-Fi, with Over The Hare:**
+
+1. Join a network under **MENU > Wi-Fi**.
+2. Open **MENU > Over The Hare**. It shows an address and a PIN, new every time.
+3. Open that address in a browser on your phone or computer, and type the PIN.
+4. Drag games into their console's folder. They're on the shelf when you leave the screen.
+
+**Over the USB cable, with Down To The Wire:** the same thing with no Wi-Fi, on a Mac, Linux or Windows 11. Windows 10 has no driver for it. Connect the console to the computer, on the RG353VS by the port marked DC, and open **MENU > Down To The Wire**, which takes Over The Hare's place while a computer is on the cable. The address is `http://10.42.0.1`.
+
+<br clear="right">
 
 ## Features
 
 - **Three ways to browse:** a row of covers, a column, or a cube that turns both ways.
-- **Two looks:** Plain Jane cards, or Fancy Pants photos of each console.
-- **RetroAchievements:** sign in on the device. A game's achievements download once and then work offline, and anything you unlock offline is sent later.
-- **Box art the Brick finds itself,** from libretro's collection with no account, or from ScreenScraper with a free one, which brings each game's year, genre and synopsis too. Or add your own.
-- **Over The Hare:** move games, music, audiobooks, saves and covers on and off the card from any browser on your Wi-Fi, behind a PIN. Or over a USB cable from your computer, with no Wi-Fi at all, as Down To The Wire.
-- **Autosave and resume,** plus six save slots for when you want a checkpoint.
+- **Two looks:** Plain Jane cards, or Fancy Pants photos of the consoles that have one.
+- **Autosave and resume,** plus six save slots. When the battery is almost empty, the game is saved and the console turns off.
+- **Rewind:** hold MENU and L1. Not in PlayStation, Saturn, Nintendo 64 and ScummVM games.
+- **Fast forward:** hold MENU and press R1 for 2x, 3x or 4x, and once more to go back.
 - **Turbo buttons:** X and Y press A and B for you, on the nine consoles whose controllers had two face buttons. On Game Boy Advance, L2 and R2 do the same for L and R.
-- **Fast forward:** hold MENU and press R1 to run a game at 2x, 3x or 4x, and once more to go back.
-- **A USB-C headphone adapter:** plug one in and the sound goes there, ahead of the headphone jack, in games and in Muse. It's a choice of its own in Audio Output.
-- **Bluetooth headphones,** paired on the device, with the Brick's volume buttons reaching them and their own buttons playing and skipping in Muse. Plug in wired ones and they take over.
-- **Mono audio,** for anyone who hears with one ear: Audio Channels plays games and Muse in mono, or in mono in just the left or right ear on headphones.
-- **Muse and Lore, a music player and an audiobook player:** your albums and your books each on a shelf of their own covers, and every book picks up where you left it. SELECT opens Muse and START opens Lore from anywhere, even the in-game menu, and they keep playing when you close them. While one plays, the game is silent. A read-along book, one with its words inside, shows them as it plays, the ones being read lit up.
-- **Play Time:** how long you've played each game or console, today, this week, this month, this year or ever.
-- **Favorites and sorting:** Y favorites a game, and each console sorts by name, play time, last played or recently added.
+- **HDMI:** plug a screen in and the picture and sound move to it, even in the middle of a game. **Audio Output > Speaker** keeps the sound on the console.
+- **Bluetooth headphones and gamepads,** paired in **MENU > Bluetooth**.
+- **Two players,** with a gamepad as player 2.
+- **RetroAchievements:** a game's achievements download once and then work offline, and anything you unlock offline is sent later. When you're signed in, a cup marks the games that have them.
+- **Battery icon** at the top right of the shelf and the in-game menu.
+- **Box art** fetched on the device, with no account. Or add your own.
+- **Favorites, sorting and Play Time:** Y favorites a game, each console sorts by name, play time, last played or recently added, and Play Time says how long you've played.
+- **Mono audio,** in both ears or just one.
+- **Music and audiobooks,** in two small players called Muse and Lore. [The guide](docs/guide.md#muse-and-lore) says how to add them.
 
 ## Supported systems
 
@@ -115,111 +136,80 @@ The rest of this page is TortOS's own, written for the TrimUI Brick, Brick Hamme
 | Game Boy Color | `Roms/Game Boy Color` | `.gbc` `.cgb` `.zip` | mGBA |
 | Neo Geo Pocket Color | `Roms/Neo Geo Pocket Color` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop |
 | Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | mGBA |
-| Sega CD, on the RG353VS and RG ARC-D | `Roms/Sega CD` | `.m3u` `.chd` `.cue` `.iso` | Genesis Plus GX |
-| Sega 32X, on the RG353VS and RG ARC-D | `Roms/32X` | `.32x` `.bin` `.zip` | PicoDrive |
-| Saturn, on the RG353VS and RG ARC-D | `Roms/Saturn` | `.m3u` `.chd` `.cue` `.ccd` `.mds` `.iso` `.zip` | Yabanjin |
-| PlayStation, on the RG353VS and RG ARC-D | `Roms/PlayStation` | `.m3u` `.chd` `.cue` `.pbp` | PCSX ReARMed |
-| Nintendo 64, on the RG353VS and RG ARC-D | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` `.zip` | Mupen64Plus-Next |
-| ScummVM, on the RG353VS and RG ARC-D | `Roms/ScummVM` | a folder for each game | ScummVM |
+| Sega CD | `Roms/Sega CD` | `.m3u` `.chd` `.cue` `.iso` | Genesis Plus GX |
+| Sega 32X | `Roms/32X` | `.32x` `.bin` `.zip` | PicoDrive |
+| Saturn | `Roms/Saturn` | `.m3u` `.chd` `.cue` `.mds` `.iso` `.zip` | Yabanjin |
+| PlayStation | `Roms/PlayStation` | `.m3u` `.chd` `.cue` `.pbp` | PCSX ReARMed |
+| Nintendo 64 | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` `.zip` | Mupen64Plus-Next |
+| ScummVM | `Roms/ScummVM` | a folder for each game | ScummVM |
 
-**BIOS files** go loose in `Bios/`. TurboGrafx-CD games need `syscard3.pce`, Sega CD games the one of their region, `bios_CD_U.bin` (USA), `bios_CD_E.bin` (Europe) or `bios_CD_J.bin` (Japan), and Saturn games any one of `mpr-17933.bin`, `sega_101.bin` and `saturn_bios.bin`. PlayStation games run without one, though more of them with, such as `scph5501.bin`. Game Boy Advance runs without its BIOS; add `gba_bios.bin` if you want the original boot animation.
+- **Games on several discs** need an `.m3u`: a text file with the name of each disc's file on a line of its own. The in-game menu then has a **Disc** row.
+- **Sega 32X** games don't run from `Roms/Genesis`.
+- **Saturn** games as CloneCD images (`.ccd`) crash the emulator. Use `.cue` or `.chd`.
+- **Nintendo 64:** not every game runs at full speed.
+- **ScummVM** has adventure and role-playing games made for computers. It isn't in the image: the first time you open its shelf, the device downloads it over Wi-Fi, about 80 MB, and it stays on the card through updates. Without Wi-Fi, put `TortikOS-scummvm-<version>.tar.xz` from the same release in `Roms/ScummVM`, and the shelf installs it from there. Each game is a folder in `Roms/ScummVM` with the game's own files in it, unpacked, and the folder's name is the game's in the menu.
 
-## Installing TortOS on its own devices
+### BIOS files
 
-You need a TrimUI Brick, Brick Hammer or GKD Pixel 2, a microSD card and, just this once, a computer.
+They go loose in `Bios/`, not in folders. None are included.
 
-The [TortOS Installer](https://github.com/ericreinsmidt/TortOS-Installer/releases/latest), for macOS, Windows and Linux, sets up a card for either device: it downloads the latest TortOS and puts it on the card, or updates a card that already has it. The steps below also say how to do it by hand.
-
-### Setting up a card
-
-The card is the whole system on both devices: TortOS on [plastron](https://github.com/ericreinsmidt/plastron), a small Linux built for them.
-
-With the TortOS Installer, choose your device and **Fresh install**, then go on from step 3. By hand, from the start:
-
-1. **Download your device's image** from [Releases](https://github.com/ericreinsmidt/TortOS/releases/latest): `TortOS-v2.0.0-brick.img.xz` for the Brick and Brick Hammer, `TortOS-v2.0.0-pixel2.img.xz` for the Pixel 2.
-2. **Write it to the card** with any program that writes disk images, like Raspberry Pi Imager. It erases everything on the card.
-3. **Put the card in the device and turn it on.** The first boot takes a bit longer while it turns the rest of the card into space for games, music and saves. Every boot after that comes straight up.
-4. **Set the time zone** under **MENU > Date & Time**. Wi-Fi sets the time whenever it connects; without it, set the time there too, and it keeps it.
-5. **Add games** to the folders in `Roms/`. Put the card back in the computer, where it shows up as TORTOS, or send them over later, with Wi-Fi or the USB cable.
-
-> [!NOTE]
-> **Coming from TortOS 1.x on the Brick?** First copy your games, music and audiobooks off the card yourself: the installer erases them with the card and doesn't keep them. Then put the card in the computer and choose **TrimUI Brick** and **Move to TortOS 2** in the TortOS Installer. It copies your saves, settings and BIOS files to a folder in your Documents and erases the card. After the Brick's first start, put the card back in the computer and choose **Put them back** to restore those saves, settings and BIOS files. Then copy your games, music and audiobooks back onto the card: the installer leaves it in for that, and **Show the card** opens it.
-
-The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives it Wi-Fi while it's plugged in, and with it box art, RetroAchievements and Over The Hare: one whose Realtek chip the Linux rtl8xxxu driver knows, like the TP-Link TL-WN725N on a USB-C adapter. Without one, Down To The Wire (below) moves files over the USB cable and fetches box art and album covers through your computer. Or add your own. There's no Bluetooth.
-
-### Updating
-
-From 2.2.0 on, TortOS can update itself. Any of these keeps the games, music, saves and settings:
-
-- **On the device, over Wi-Fi.** **MENU > System Update** downloads the new release, checks it and writes it. A notice on the shelf says when one is out.
-- **Over the cable.** Open **MENU > Down To The Wire**, then its page in a browser on your computer. When a newer release is out the page offers it, and you confirm on the device.
-- **With the TortOS Installer.** Put the card in the computer and choose **Update**. Coming from a version before 2.2.0, this is the way.
-
-Updating on the device needs the charger, or more than 10% battery. The first boot after an update takes a bit longer while it copies the new TortOS into place.
-
-Writing the image by hand erases the card.
-
-### Adding games over Wi-Fi
-
-<img align="right" width="360" src="res/readme/hare.png" alt="Over The Hare, with a browser connected">
-
-1. Join a network under **MENU > Wi-Fi**.
-2. Open **MENU > Over The Hare**. It shows an address and a PIN.
-3. Open that address in a browser on your phone or computer, and type the PIN.
-4. Drag games into their console's folder, albums into `Music` or books into `Audiobooks`. They're on the shelf when you leave the screen.
-
-The PIN is new every time you open Over The Hare.
-
-<br clear="right">
-
-### Adding games over the USB cable
-
-The same thing over a cable, with no Wi-Fi, called Down To The Wire. It works with a Mac, Linux, or Windows 11; Windows 10 has no driver for this kind of connection.
-
-1. Plug the device into the computer with a USB cable.
-2. Open **MENU > Down To The Wire**, which takes Over The Hare's place while a computer is on the cable. It shows an address and a PIN.
-3. Open that address in a browser on that computer, `http://10.55.0.2` on the Brick or `http://10.42.0.1` on the Pixel 2, and type the PIN.
-4. Drag games into their console's folder, albums into `Music` or books into `Audiobooks`. They're on the shelf when you leave the screen.
-
-### Removing TortOS
-
-Take the card out. The Brick boots its own system again, as it was. On the Pixel 2 the card is the system, so another card with another system replaces it.
-
-Everything TortOS keeps is on the card, Wi-Fi passwords and Bluetooth pairings included, so reformat it before you give it away.
+| Console | Files | |
+|---|---|---|
+| TurboGrafx-CD | `syscard3.pce` | Needed |
+| Sega CD | `bios_CD_U.bin` (USA), `bios_CD_E.bin` (Europe), `bios_CD_J.bin` (Japan) | The one of the game's region is needed |
+| Saturn | `mpr-17933.bin`, `sega_101.bin` or `saturn_bios.bin` | Any one is needed |
+| PlayStation | such as `scph5501.bin` | Optional, but more games run with one |
+| Game Boy Advance | `gba_bios.bin` | Optional, for the original boot animation |
 
 ## Controls
 
 | Button | What it does |
 |---|---|
 | **A / B** | Choose and back |
-| **MENU** | Settings for whatever you're looking at. In a game: save, load, quit and more |
-| **SELECT** | Muse, the music and audiobook player, from anywhere |
+| **MENU** (the function button) | Settings for whatever you're looking at. In a game: save, load, quit and more |
 | **MENU + R1** | Fast forward a game |
 | **MENU + L1**, held | Rewind a game |
-| **X / Y** | In a game, turbo A and B. On the shelf, a game's details and favorite |
+| **MENU + volume** | Brightness |
+| **X / Y** | In a game, turbo A and B, where the console has them. On the shelf, a game's details and favorite |
+| **SELECT / START** | Outside a game, Muse and Lore |
 | **POWER** | Save and turn off |
 
-The device lists every button under **MENU > Controls**, and [the guide](docs/guide.md#controls-and-menus) covers every control, menu and setting in detail.
+The device lists every button under **MENU > Controls**.
+
+### In games
+
+**ScummVM, on all three:** the d-pad or the left stick moves the pointer, and A and B are the mouse's buttons. X is Space, Y is Escape, L1 skips a line and R1 slows the pointer. SELECT is a keyboard on the screen. START is ScummVM's own menu, where games are saved and loaded: there are no save states and no rewind.
+
+**RG ARC-D and RG ARC-S**
+
+- **Genesis, Sega CD and Sega 32X:** all six buttons are the ones they are labelled as.
+- **In the other games,** C is R1 and Z is L1, except Nintendo 64.
+- **Nintendo 64:** the d-pad is the stick. Tap SELECT to make it the pad's own d-pad, and again to go back, or hold SELECT to switch it for as long as you hold it. A and B are what they say, X, Y, Z and C are C left, up, right and down, and L2 and R2 are both Z.
+- **PlayStation:** there are no sticks, so a game that needs them needs a gamepad.
+- **Touchscreen,** on the RG ARC-D only. In ScummVM, a tap is a click, a longer one the right button, and a finger drawn along moves the pointer. In a Saturn game made for a light gun, **Touch Gun** in the in-game menu makes the screen the gun: a tap shoots there, and R1 shoots off the screen, which reloads. It is kept for each game. The menus don't use the touchscreen, and it is off while a screen is on HDMI.
+
+**RG353VS**
+
+- **Nintendo 64:** B is the pad's A, Y its B, L2 its Z, and the right stick the C buttons. With R2 held, the four face buttons are the C buttons too.
+- **PlayStation:** the sticks are a DualShock's, and pressing one in is L3 or R3. L1, R1 and SELECT together turn its ANALOG light on and off.
 
 ## FAQ
 
 <details>
 <summary><b>My games don't show up.</b></summary>
 
-Check the folder name against the table above, spelled exactly, and that the file type is listed for that console. A console with nothing in its folder is hidden. Games sent over Over The Hare appear when you leave its screen. Games copied any other way while the Brick is on appear after **Rescan Folder** in that console's menu, or after a restart. The log names every file a console's folder left out, and the file types it takes.
+Check the folder name against the table above, spelled exactly, and that the file type is listed for that console. A console with nothing in its folder is hidden. Games sent over Over The Hare appear when you leave its screen. Games copied any other way while the console is on appear after **Rescan Folder** in that system's menu, or after a restart.
 
 </details>
 
 <details>
 <summary><b>A game has no box art.</b></summary>
 
-**MENU > Box Art** fetches every missing cover over Wi-Fi. Sign in to a free [ScreenScraper](https://www.screenscraper.fr) account under **MENU > ScreenScraper** and it asks there first, and brings each game's year, genre and synopsis for its details screen. Without an account, or for a game ScreenScraper doesn't have, it uses [libretro's thumbnail collection](https://thumbnails.libretro.com), looking a game up by its file name and, for zipped games, by checksum.
+**MENU > Box Art** fetches every missing cover over Wi-Fi from [libretro's thumbnail collection](https://thumbnails.libretro.com), looking a game up by its file name and, for zipped games, by checksum. TortOS's other source, ScreenScraper, isn't in this build.
 
-Some games aren't in either collection, like fan translations and homebrew. Add your own: a PNG named exactly like the game file, in `Roms/<console>/.media/`. `Black Castle.gb` wants `Black Castle.png`. Around 512 pixels on the long side is plenty.
+Some games aren't in the collection, like fan translations and homebrew. Add your own: a PNG named exactly like the game file, in `Roms/<console>/.media/`. `My Game.gb` wants `My Game.png`. Around 512 pixels on the long side is plenty.
 
-Over Down To The Wire or Over The Hare, covers go separately: a console's folder comes over without them. Drop the PNGs into its `.media` folder, or drag `.media` itself onto the console's folder (Finder shows it after Cmd-Shift-.).
-
-Don't like a cover? Press X on the game and choose **Replace Box Art**. It looks again, and if nothing turns up, you keep the one you had.
+Don't like a cover? Press X on the game and choose **Replace Box Art**. If nothing better turns up, you keep the one you had.
 
 </details>
 
@@ -228,74 +218,71 @@ Don't like a cover? Press X on the game and choose **Replace Box Art**. It looks
 
 Sign in to your RetroAchievements account under **MENU > Cheevos**. The first time you start a game, the device needs Wi-Fi to look it up and download its achievements. After that the game works offline, and anything you unlock offline is kept and sent to your account later.
 
+Games on discs, PlayStation, Saturn and Sega CD among them, have no achievements here yet.
+
 </details>
 
 <details>
 <summary><b>Can I use a Bluetooth gamepad?</b></summary>
 
-On the RG353VS and the RG ARC-D, yes, as player 1 or, from the in-game menu, player 2. Put it in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. It reconnects by itself when it's switched on. In the menus its buttons go by their letters; in games by their position, like the device's own. Home (PS, Guide) opens the menu.
+Yes. Put it in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. It reconnects by itself when it's switched on. In the menus its buttons go by their letters; in games by their position, like the device's own. Home (PS, Guide) opens the menu. For PlayStation games, connect it before the game starts, so that its sticks work.
 
 Tested with one Bluetooth LE pad with Xbox letters. The drivers for DualShock and DualSense, Switch Pro and Joy-Con, and Xbox pads are in, but untested.
 
 </details>
 
 <details>
+<summary><b>How do two people play?</b></summary>
+
+With a gamepad connected, the in-game menu has a **Gamepad** row. Choose player 2 there, and the gamepad is the second player's while the device's own buttons are the first's. With two gamepads, the one connected first is player 2 and the other plays as player 1. The choice is kept for the next games. Systems that were handhelds have no second pad, so there a gamepad is always player 1.
+
+</details>
+
+<details>
 <summary><b>Can I use Bluetooth headphones?</b></summary>
 
-Yes, on the Brick, the RG353VS and the RG ARC-D. Put them in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. They reconnect by themselves from then on. Wired headphones always win when they're plugged in.
+Yes. Put them in pairing mode, open **MENU > Bluetooth**, press **Y** to search and **A** to pair. They reconnect by themselves from then on. Wired headphones always win when they're plugged in.
 
-The Brick's volume buttons set the headphones' volume, and the headphones' own volume buttons move the Brick's. On a few headphones, the Brick's buttons set only the starting volume; after that, change it on the headphones themselves. Play, pause and skip on the headphones control Muse.
-
-On the RG353VS and RG ARC-D the volume is the device's: each press on the headphones moves it one step. Headphones already at their own top or bottom send nothing more that way, so use the device's buttons then.
-
-The Pixel 2 has no Bluetooth: use wired headphones, or a USB-C headphone adapter.
-
-</details>
-
-<details>
-<summary><b>How do I add music?</b></summary>
-
-Put it in `Music/` on the card, from a computer, over Wi-Fi with Over The Hare, or over the USB cable with Down To The Wire, a folder per artist and a folder inside that per album: `Music/Radiohead/The Bends/01 Planet Telex.mp3`. An album folder put straight into `Music/` is moved under its artist when its tags name one, and songs in no folder at all are moved into `Music/Singles/`, an album of their own. MP3, M4A, M4B, MP4, AAC, FLAC, Ogg, Opus and WAV all play. Muse appears on the shelf once there's music, and each album's cover comes from its own files, or a picture in the album's folder. **MENU > Album Art** on Muse's shelf fetches a sharper cover over Wi-Fi from [MusicBrainz](https://musicbrainz.org)'s Cover Art Archive for any album whose files carry none, or only a small one.
-
-</details>
-
-<details>
-<summary><b>How do I add audiobooks?</b></summary>
-
-Put each book in its own folder in `Audiobooks/`, with an author's folder above it or without: `Audiobooks/Iain M. Banks/The Hydrogen Sonata/` or `Audiobooks/The Hydrogen Sonata/`. A book is named by its files' tags, its author and title, or by its folders when they have none. One M4B or a folder of MP3s both work, and the files play in name order. **START**, or Lore's card on the shelf, opens your books on a shelf of their own. A book remembers where you stopped, even through a power-off, and one played to the end is marked finished; A on it starts it over.
-
-</details>
-
-<details>
-<summary><b>Can I read along with a book?</b></summary>
-
-Yes, with a read-along book: an EPUB 3 that holds the book's text, its narration and the timing between them (a "media overlay"). Some publishers sell them, and [Storyteller](https://storyteller-platform.dev/) makes one from an ebook and its audiobook; TortOS is tested with a book it made at its default setting, marked sentence by sentence. Put the `.epub` in a folder of its own in `Audiobooks/`, like any other book, and it joins Lore's shelf with its own cover. While it plays, **X** on Now Playing opens the text: the words being read are bright, the rest dim, and the page turns by itself. L1 and R1 move a sentence back or on, Left and Right seek, A pauses, and B or X goes back. An ordinary ebook, with no narration inside, isn't shown.
+The volume is the device's: each press on the headphones moves it one step. Headphones already at their own top or bottom send nothing more that way, so use the device's buttons then.
 
 </details>
 
 <details>
 <summary><b>Where are my saves?</b></summary>
 
-Battery saves are `.srm` files in `Saves/`, named after the game. Save states, the autosave included, are in `.userdata/shared/.tortos/`, one folder per console. Neo Geo Pocket Color games write no `.srm`, so their progress lives in the autosave.
+Battery saves are `.srm` files in `Saves/`, named after the game; Sega CD's are `.brm` files beside them. Save states, the autosave included, are in `.userdata/shared/.tortos/`, one folder per console. Neo Geo Pocket Color games write no `.srm`, so their progress lives in the autosave.
+
+</details>
+
+<details>
+<summary><b>How is it different from TortOS?</b></summary>
+
+TortOS runs on the TrimUI Brick, Brick Hammer and GKD Pixel 2. TortikOS is its port to these Anbernic consoles, with more systems to play. It has its own version numbers, and takes over from a new TortOS only what suits a games console. Up to 2.3.1 the port was called TortOS too, and the card's `TORTOS` partition and `TortOS` folder still are.
+
+The TortOS Installer doesn't know these consoles.
 
 </details>
 
 <details>
 <summary><b>Something went wrong. How do I send the logs?</b></summary>
 
-Open **MENU > Over The Hare** (**Down To The Wire** over the USB cable), open its address in a browser, and click **Download logs** at the bottom of the first page. You get one `.tar.gz` file holding the last ten boots' logs and a short summary of the device, ready to send to whoever is helping you. Wi-Fi network, headset and account names are masked in it, and the logs on the card are left as they are. The logs themselves are on the card, in `.userdata/brick/logs/` on the Brick and `.userdata/pixel2/logs/` on the Pixel 2.
+Open **MENU > Over The Hare** (**Down To The Wire** over the USB cable), open its address in a browser, and click **Download logs** at the bottom of the first page. You get one `.tar.gz` file with the last ten boots' logs and a short summary of the device. Wi-Fi network, headset and account names are masked in it. The logs themselves are on the card, in `.userdata/rk3566/logs/`.
+
+Then [open an issue](https://github.com/SergeShack/TortikOS/issues) here and attach the file. Please don't report problems with TortikOS to TortOS.
 
 </details>
 
+[The guide](docs/guide.md) covers every menu and setting in detail. It is TortOS's own and also describes the devices TortOS runs on.
+
 ## For developers
 
-TortOS is C and SDL2. Games run in [diatom](https://github.com/ericreinsmidt/diatom), a small libretro frontend built for this device that starts once at boot and stays running.
-
-- [Building](docs/building.md): the toolchain, the card, the checks, and deploying to a device
+TortikOS is C and SDL2. Games run in [diatom](https://github.com/SergeShack/diatom), a small libretro frontend that starts once at boot and stays running. The system under them is [plastron](https://github.com/SergeShack/plastron), a small Linux made with Buildroot. All three are forks of Eric Reinsmidt's, with the port on the `rk3566` branch. [Building](docs/building.md) covers the toolchain and the checks.
 
 ## License
 
-TortOS is free software under the GNU General Public License, version 3 or any later version ([LICENSE](LICENSE)): anyone may change it, share it and sell it, and whoever gets it, changed or not, gets its source and the same rights. Releases up to v1.6.0 were MIT, and stay so. Diatom, the emulator it runs games in, is under the Mozilla Public License 2.0. The cores keep their own licenses, two of them non-commercial. Full notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+TortikOS, like TortOS, is free software under the GNU General Public License, version 3 or any later version ([LICENSE](LICENSE)). Diatom is under the Mozilla Public License 2.0. The cores keep their own licenses. Three of them, Snes9x 2010, Genesis Plus GX and PicoDrive, are for non-commercial use only, so a card with the released image can't be sold, nor a device that comes with one. Full notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+
+Thanks to Eric Reinsmidt for [TortOS](https://github.com/ericreinsmidt/TortOS), which this is built on.
 
 <p align="center">
   <a href="https://github.com/SergeShack/TortikOS/releases"><img src="https://img.shields.io/github/downloads/SergeShack/TortikOS/total?color=80B076" alt="Downloads"></a>
