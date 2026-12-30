@@ -39,6 +39,7 @@ int sys_menu_tortos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_wifi && !u->cable_xfer && r == PM_XFER) continue;
 		if (u->no_bt && r == PM_BT) continue;
 		if (u->no_sticks && r == PM_STICKS) continue;
+		if (u->no_tv && r == PM_TV) continue;
 		out[n++] = (pm_row)r;
 	}
 	return n;
@@ -185,6 +186,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	 * a side (src/audioout.h), and the row still says what was chosen. */
 	full[PM_CHANNELS]     = (menu_row){ "Audio Channels",
 	                                   aout_channels_name(u->audio_channels), true };
+	/* There with no television plugged in too: it is a setting, and the row
+	 * in the game is the one that comes and goes. */
+	full[PM_TV]           = (menu_row){ "TV Picture", u->tv, true };
 	/* Files onto and off the device over Wi-Fi: a small web server on the LAN
 	 * that a phone or a laptop opens. Named for OTA, which is what everyone
 	 * already calls this, and for the other half of the fable - the tortoise

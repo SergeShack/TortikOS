@@ -34,10 +34,11 @@
 /* Date & Time is setup too, so it ends that group: on the Pixel 2, which has
  * no network to take the time from, it is the first thing to set. */
 /* Audio Channels directly under Audio Output: the two together are how the
- * sound reaches you, where it goes and which ears hear what. */
+ * sound reaches you, where it goes and which ears hear what. The television's
+ * picture after them, for the same cable that takes the sound there. */
 typedef enum {
 	PM_STATS,
-	PM_WIFI, PM_BT, PM_AUDIO, PM_CHANNELS, PM_XFER, PM_CLOCK,
+	PM_WIFI, PM_BT, PM_AUDIO, PM_CHANNELS, PM_TV, PM_XFER, PM_CLOCK,
 	PM_SLEEP, PM_THEME, PM_DIR, PM_SCRAPE, PM_ACHIEVEMENTS, PM_SS,
 	PM_STICKS,
 	PM_CONTROLS, PM_UPDATE, PM_ABOUT, PM_ROWS
@@ -140,6 +141,7 @@ typedef struct {
 	bool        no_wifi;
 	bool        no_bt;
 	bool        no_sticks;   /* no analog sticks of its own to calibrate */
+	bool        no_tv;       /* no output for a television */
 	/* Files move over the USB cable rather than Wi-Fi (plat_cable_link), so
 	 * the transfer row stays without a radio, under its cable name. */
 	bool        cable_xfer;
@@ -168,6 +170,7 @@ typedef struct {
 	const char *cards;       /* the showing card set's name, from CARD_SETS */
 	const char *cards_dir;   /* which way the shelves run, from CARD_DIRS */
 	int         auto_off;    /* seconds, 0 for off */
+	const char *tv;          /* the picture's shape on a television, src/tvpic.h */
 	const char *clock;       /* the local date and time, "Oct 3, 6:12 AM" */
 	/* Where sound goes: the policy the player set, and where it actually ends
 	 * up under that policy. Both, because the row has to name a place - "Auto"

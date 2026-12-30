@@ -684,6 +684,8 @@ static void stick_event(in_state *st, int i, int value)
 static bool has_touch;     /* the RG ARC-D's */
 
 bool plat_has_touch(void) { return has_touch; }
+bool plat_has_tv(void) { return true; }
+bool plat_tv_on(void) { return hdmi.up; }
 
 static void input_scan(void)
 {

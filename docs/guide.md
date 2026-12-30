@@ -201,6 +201,7 @@ than any one console:
 | **Bluetooth** | the connected headset, or `not connected` - pair, connect and forget |
 | **Audio Output** | `Auto` or `Speaker`, and where Auto landed - see **Audio** below |
 | **Audio Channels** | `stereo`, `mono`, `mono left` or `mono right` - see **Audio** below |
+| **TV Picture** | on a device with HDMI: `Original`, `Wider 14:9` or `Full 16:9` - how a game fills a television, below |
 | **Over The Hare** | the file server; needs Wi-Fi and says so when there is none. While a computer is on the USB cable it is **Down To The Wire** instead, always at `10.55.0.2` on the Brick and `10.42.0.1` on the Pixel 2 |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Auto Off** | how long without a button before the device powers itself down |
@@ -266,6 +267,16 @@ same answer. Set here it applies from the next launch; the same row in the
 in-game menu changes the running game as you press it, which is the one to use
 when you want to see the difference rather than guess at it. Either way it is
 written the moment it changes - there is no confirm step to hang the save off.
+
+TV Picture is for every system, because it is the television's shape and not
+the game's, and it is in the in-game menu too while a television is plugged in.
+`Original` gives a game its own shape at the screen's full height: 4:3 for a
+console, wider for a Game Boy Advance, narrower for a Game Boy. `Wider 14:9`
+and `Full 16:9` widen every game to that shape, a 4:3 one by a sixth and by a
+third, which is right for a game set to widescreen in its own options and a
+matter of taste for the rest. It works with Display Mode on Stretch or Aspect;
+the other modes look as they do on the device, widened by as much. The menus
+stay 4:3, so a change made in a game shows once the menu is closed.
 
 Sort By is per-system for the same reason. Alphabetical is the only sane way
 to find a title you can name, and no help at all when you are coming back to

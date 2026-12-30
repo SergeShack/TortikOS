@@ -710,6 +710,14 @@ static void radio_less(void)
 	   pm[0] == PM_STATS && !strcmp(rows[0].label, "Play Time"),
 	   "and the list names the rows the build drew, first to last");
 
+	/* The Brick and the Pixel 2: nothing for a television to plug into. */
+	u.no_wifi = u.no_bt = false;
+	u.no_tv = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(n == PM_ROWS - 1 && !has_label(rows, n, "TV Picture"),
+	   "no output for a television, no row for its picture");
+	u.no_tv = false;
+
 	/* The RG ARC-D: a d-pad and no sticks. */
 	u.no_wifi = u.no_bt = false;
 	u.no_sticks = true;
@@ -947,7 +955,7 @@ static void ingame_rows(void)
 	int got[GM_MAX], n, k;
 
 	u.dmode = "Native"; u.earned = 12; u.total = 40; u.disc = 0; u.discs = 0;
-	u.pad = false; u.player2 = false; u.touch = false; u.gun = false; u.own_saves = false;
+	u.pad = false; u.player2 = false; u.touch = false; u.gun = false; u.own_saves = false; u.tv = NULL;
 	n = gm_rows(&u, rows, &b);
 
 	printf("in-game menu, a game with a set:\n");
@@ -983,30 +991,44 @@ static void ingame_rows(void)
 	u.pad = true;
 	n = gm_rows(&u, rows, &b);
 	ck(n == GM_PAD + 1 && !strcmp(rows[GM_PAD].label, "Gamepad"), "Gamepad follows Disc");
-	ck(gm_row_at(GM_DISC, u.discs, true) == GM_DISC && gm_row_at(GM_PAD, u.discs, true) == GM_PAD,
+	ck(gm_row_at(GM_DISC, u.discs, true, false) == GM_DISC && gm_row_at(GM_PAD, u.discs, true, false) == GM_PAD,
 	   "and each is itself");
 	ck(!strcmp(val(&rows[GM_PAD]), "Player 1"), "player 1, beside the device");
 	u.player2 = true; u.disc = 0; u.discs = 0;
 	n = gm_rows(&u, rows, &b);
 	ck(n == GM_ROWS + 1 && !strcmp(rows[n - 1].label, "Gamepad"), "alone it takes Disc's place");
-	ck(gm_row_at(n - 1, u.discs, true) == GM_PAD, "and is still Gamepad to a key");
-	ck(gm_row_at(GM_QUIT, u.discs, true) == GM_QUIT, "the others are where they were");
+	ck(gm_row_at(n - 1, u.discs, true, false) == GM_PAD, "and is still Gamepad to a key");
+	ck(gm_row_at(GM_QUIT, u.discs, true, false) == GM_QUIT, "the others are where they were");
 	ck(!strcmp(val(&rows[n - 1]), "Player 2"), "player 2 says so");
 
 	printf("in-game menu, with a touchscreen and a light gun:\n");
 	u.touch = true;
 	n = gm_rows(&u, rows, &b);
 	ck(!strcmp(rows[n - 1].label, "Touch Gun") && !strcmp(val(&rows[n - 1]), "Off"), "Touch Gun is last, and off");
-	ck(gm_row_at(n - 1, 0, true) == GM_GUN && gm_row_at(n - 2, 0, true) == GM_PAD, "after Gamepad");
+	ck(gm_row_at(n - 1, 0, true, true) == GM_GUN && gm_row_at(n - 2, 0, true, true) == GM_PAD, "after Gamepad");
 	u.pad = false; u.gun = true;
 	n = gm_rows(&u, rows, &b);
-	ck(n == GM_ROWS + 1 && !strcmp(val(&rows[n - 1]), "On") && gm_row_at(n - 1, 0, false) == GM_GUN, "alone it is the first of them");
+	ck(n == GM_ROWS + 1 && !strcmp(val(&rows[n - 1]), "On") && gm_row_at(n - 1, 0, false, true) == GM_GUN, "alone it is the first of them");
 	u.discs = 2; u.disc = 1;
 	n = gm_rows(&u, rows, &b);
-	ck(gm_row_at(n - 1, 2, false) == GM_GUN && gm_row_at(n - 2, 2, false) == GM_DISC, "and after Disc with no gamepad");
+	ck(gm_row_at(n - 1, 2, false, true) == GM_GUN && gm_row_at(n - 2, 2, false, true) == GM_DISC, "and after Disc with no gamepad");
 	u.pad = true;
 	n = gm_rows(&u, rows, &b);
-	ck(n == GM_MAX && gm_row_at(n - 1, 2, true) == GM_GUN, "with all three it is itself");
+	ck(n == GM_GUN + 1 && gm_row_at(n - 1, 2, true, true) == GM_GUN, "with all three it is itself");
+
+	printf("in-game menu, on a television:\n");
+	u.tv = "Full 16:9";
+	n = gm_rows(&u, rows, &b);
+	ck(n == GM_MAX && !strcmp(rows[n - 1].label, "TV Picture") &&
+	   !strcmp(val(&rows[n - 1]), "Full 16:9"), "TV Picture is last, and names the shape");
+	for (k = 0; k < 8; k++) {
+		int discs = k & 1 ? 2 : 0;
+
+		u.discs = discs; u.disc = 1; u.pad = k & 2; u.touch = k & 4;
+		n = gm_rows(&u, rows, &b);
+		ck(gm_row_at(n - 1, discs, k & 2, k & 4) == GM_TV, "and is itself to a key, whatever comes before");
+	}
+	u.tv = NULL;
 	ck(gm_has_gun("SAT") && !gm_has_gun("MD") && !gm_has_gun(NULL), "the Saturn's core has a gun");
 
 	printf("in-game menu, ScummVM:\n");

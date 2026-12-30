@@ -123,13 +123,16 @@ int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b)
 		out[n++] = (menu_row){ "Gamepad", u->player2 ? "Player 2" : "Player 1", true };
 	if (u->touch)
 		out[n++] = (menu_row){ "Touch Gun", u->gun ? "On" : "Off", true };
+	if (u->tv)
+		out[n++] = (menu_row){ "TV Picture", u->tv, true };
 	return n;
 }
 
-gm_row gm_row_at(int sel, int discs, bool pad)
+gm_row gm_row_at(int sel, int discs, bool pad, bool gun)
 {
 	if (sel >= GM_DISC && discs < 2) sel++;
 	if (sel >= GM_PAD && !pad) sel++;
+	if (sel >= GM_GUN && !gun) sel++;
 	return (gm_row)sel;
 }
 

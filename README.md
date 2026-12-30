@@ -111,7 +111,7 @@ If the power goes while it writes, turn the console on again and it carries on.
 - **Rewind:** hold MENU and L1. Not in PlayStation, Saturn, Nintendo 64 and ScummVM games.
 - **Fast forward:** hold MENU and press R1 for 2x, 3x or 4x, and once more to go back.
 - **Turbo buttons:** X and Y press A and B for you, on the nine consoles whose controllers had two face buttons. On Game Boy Advance, L2 and R2 do the same for L and R.
-- **HDMI:** plug a screen in and the picture and sound move to it, even in the middle of a game. **Audio Output > Speaker** keeps the sound on the console.
+- **HDMI:** plug a screen in and the picture and sound move to it, even in the middle of a game. **Audio Output > Speaker** keeps the sound on the console. **TV Picture** is how games fill a wide screen: **Original** keeps their shape, **Wider 14:9** and **Full 16:9** widen them.
 - **Bluetooth headphones and gamepads,** paired in **MENU > Bluetooth**.
 - **Two players,** with a gamepad as player 2.
 - **RetroAchievements:** a game's achievements download once and then work offline, and anything you unlock offline is sent later. When you're signed in, a cup marks the games that have them.

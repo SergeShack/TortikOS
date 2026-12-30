@@ -104,13 +104,15 @@ typedef enum {
 	GM_CONTINUE, GM_SAVE, GM_LOAD, GM_DISPLAY, GM_CHEEVOS, GM_RESET, GM_QUIT,
 	GM_ROWS,
 	/* Only for a game on several discs, only while a gamepad is connected,
-	 * and only for a Saturn game on a device with a touchscreen, so they
+	 * only for a Saturn game on a device with a touchscreen, and only while
+	 * the picture is on a television, so they
 	 * aren't counted above: the rows keep their places whether these are there
 	 * or not, and they come last. One that is missing leaves its place to the
 	 * next, so ask gm_row_at what a row is. */
 	GM_DISC = GM_ROWS,
 	GM_PAD,
 	GM_GUN,
+	GM_TV,
 	GM_MAX
 } gm_row;
 
@@ -125,6 +127,7 @@ typedef struct {
 	bool        player2;  /* and it is the second */
 	bool        touch;    /* a touchscreen, on a console with a light gun */
 	bool        gun;      /* and it is the gun, in place of the pad */
+	const char *tv;       /* the picture's shape on a television, or NULL */
 	bool        own_saves;  /* the game is saved in a menu of its own */
 } gm_ui;
 
@@ -134,8 +137,9 @@ typedef struct { char cheevos[24], disc[24]; } gm_bufs;
 
 int gm_rows(const gm_ui *u, menu_row *out, gm_bufs *b);
 
-/* What row `sel` is, on a game of `discs` discs, with a gamepad's row or not. */
-gm_row gm_row_at(int sel, int discs, bool pad);
+/* What row `sel` is, on a game of `discs` discs, with a gamepad's row and the
+ * gun's or not. */
+gm_row gm_row_at(int sel, int discs, bool pad, bool gun);
 
 /* Whether a console, by its tag, had a light gun that its core has too. */
 bool gm_has_gun(const char *tag);

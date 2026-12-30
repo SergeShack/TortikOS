@@ -175,6 +175,9 @@ void plat_resident_player2(bool on);
 /* The touchscreen is a light gun in port 1, or the pad is there: kept and sent
  * as player 2 is. */
 void plat_resident_gun(bool on);
+/* A game's shape on a television - Diatom's TV, by its name in src/tvpic.h:
+ * kept and sent as player 2 is. */
+void plat_resident_tv(const char *mode);
 /* Which ears hear what - Diatom's CHANNELS: "stereo", "mono", "left" or
  * "right", already decided for where Diatom's sound goes (src/audioout.h).
  * Sent like quiet: on a change, and before every RUN. */
@@ -343,6 +346,9 @@ bool plat_has_wifi(void);
 bool plat_has_bluetooth(void);
 /* A touchscreen, which a game can use; the menus don't */
 bool plat_has_touch(void);
+/* An output for a television, and whether the picture is on one now */
+bool plat_has_tv(void);
+bool plat_tv_on(void);
 
 /* How many gamepads are connected, beside the device's own buttons. 0 on a
  * device that takes none. */

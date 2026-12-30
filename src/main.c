@@ -50,6 +50,7 @@
 #include "ss.h"
 #include "ssrun.h"
 #include "sys_menu.h"
+#include "tvpic.h"
 #include "controls.h"
 #include "cards.h"
 #include "game_menu.h"
@@ -2136,6 +2137,16 @@ static void aout_save(aout_policy p)
  * each program is told depends on where its own sound goes - see
  * aout_channels_for. */
 static aout_channels g_channels;
+
+/* A game's shape on a television, one of TV_PICS */
+static int g_tv_pic;
+
+static void tv_pic_cycle(int d)
+{
+	g_tv_pic = tv_pic_step(g_tv_pic, d);
+	db_set_str(db_dev(), "tv", TV_PICS[g_tv_pic].wire);
+	plat_resident_tv(TV_PICS[g_tv_pic].wire);
+}
 
 static aout_channels channels_load(void)
 {
@@ -5198,6 +5209,8 @@ static int menu_build(app *a, screen_id screen, int sys,
 	u.no_wifi = !plat_has_wifi();
 	u.no_bt   = !plat_has_bluetooth();
 	u.no_sticks = !g_sticks_have;
+	u.no_tv     = !plat_has_tv();
+	u.tv        = TV_PICS[g_tv_pic].label;
 	u.cable_xfer = plat_cable_link(NULL, 0);
 	up_known();
 	u.update_waiting = g_up_state == UPDATE_WAITING;
@@ -9151,7 +9164,7 @@ static menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	 * fewer of them, and the same list the build used says which is which. */
 	{
 		sys_ui dev = { .no_wifi = !plat_has_wifi(), .no_bt = !plat_has_bluetooth(),
-		               .no_sticks = !g_sticks_have,
+		               .no_sticks = !g_sticks_have, .no_tv = !plat_has_tv(),
 		               .update_waiting = (up_known(), g_up_state == UPDATE_WAITING),
 		               .cable_xfer = plat_cable_link(NULL, 0) };
 		pm_row ids[PM_ROWS];
@@ -9229,6 +9242,11 @@ static menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		                             % AOUT_CHANNELS_COUNT);
 		channels_save(g_channels);
 		aout_apply(false);
+		return MENU_STAY;
+	}
+
+	if (sel == PM_TV && (d || key == IN_ACCEPT)) {
+		tv_pic_cycle(d ? d : 1);
 		return MENU_STAY;
 	}
 
@@ -9662,6 +9680,7 @@ static int gm_build(app *a, menu_row *out, gm_bufs *b, int pads)
 		u.touch = plat_has_touch() && gm_has_gun(s->tag);
 		u.gun   = gun_wanted(s, file);
 		u.own_saves = gm_own_saves(s->tag);
+		u.tv    = plat_tv_on() ? TV_PICS[g_tv_pic].label : NULL;
 	}
 	return gm_rows(&u, out, b);
 }
@@ -12187,6 +12206,13 @@ static int gm_width(app *a)
 		mw = menu_measure(rows, n, NULL);
 		if (mw > w) w = mw;
 	}
+	/* And its television's row, which comes with the cable */
+	for (k = 0; k < TV_PIC_COUNT; k++) {
+		menu_row tv = { "TV Picture", TV_PICS[k].label, true };
+		int mw = menu_measure(&tv, 1, NULL);
+
+		if (plat_has_tv() && mw > w) w = mw;
+	}
 	return w;
 }
 
@@ -12246,7 +12272,8 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	int discs;
 
 	plat_resident_disc(&discs);
-	sel = gm_row_at(sel, discs, c->pads > 0 && gm_two_players(gm_tag(a)));
+	sel = gm_row_at(sel, discs, c->pads > 0 && gm_two_players(gm_tag(a)),
+	                plat_has_touch() && gm_has_gun(gm_tag(a)));
 
 	/* Applied to the running game at once, not on resume: the whole point of
 	 * this row being here rather than on the shelf is judging the mode against
@@ -12272,6 +12299,11 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	}
 	if (sel == GM_GUN && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
 		gm_toggle_gun(a);
+		return MENU_STAY;
+	}
+	/* Seen once the game goes on: this menu, and the game behind it, are 4:3 */
+	if (sel == GM_TV && (key == IN_LEFT || key == IN_RIGHT || key == IN_ACCEPT)) {
+		tv_pic_cycle(key == IN_LEFT ? -1 : 1);
 		return MENU_STAY;
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;
@@ -12526,7 +12558,7 @@ static void launch_game(app *a)
 	 * loader's own cap so the two cannot drift apart: the previous 20 was
 	 * already 18 full, and a silent bound check would have dropped every
 	 * option rather than failing loudly. */
-	char *argv[20 + 2 * 32];
+	char *argv[22 + 2 * 32];
 	bool resident = false, refused = false, want_menu;
 	unsigned waited;
 	int n = 0;
@@ -12847,6 +12879,8 @@ static void launch_game(app *a)
 		argv[n++] = (char *)"--system";          argv[n++] = bios;
 		argv[n++] = (char *)"--display";
 		argv[n++] = (char *)DMODES[a->view[o].dmode].name;
+		argv[n++] = (char *)"--tv";
+		argv[n++] = (char *)TV_PICS[g_tv_pic].wire;
 		/* The channels too: this path is rare, but a player who hears with
 		 * one ear should not lose half a game to it. It plays on the codec,
 		 * so the cable decides between headphones and the speaker. */
@@ -15118,6 +15152,13 @@ int main(int argc, char *argv[])
 		a.auto_off = auto_off_load();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
+		{
+			char tv[16];
+
+			db_get_str(db_dev(), "tv", tv, sizeof tv, TV_PICS[0].wire);
+			g_tv_pic = tv_pic_parse(tv);
+			plat_resident_tv(TV_PICS[g_tv_pic].wire);
+		}
 		g_player2 = db_get_int(db_dev(), "player2", 0) != 0;
 		sticks_load();
 
