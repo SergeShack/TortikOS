@@ -23,6 +23,8 @@ CFLAGS += $(OS)
 CFLAGS += $(if $(UPDATE_FEED),-DUPDATE_FEED='"$(UPDATE_FEED)"')
 UPDATE_FILES := $(if $(UPDATE_FEED),$(dir $(UPDATE_FEED)),$(if $(filter rk3566,$(DEVICE)),https://sergeshack.github.io/TortikOS/))
 CFLAGS += $(if $(UPDATE_FILES),-DUPDATE_FILES='"$(UPDATE_FILES)"')
+# And where it gets packs from (src/pack.h), in folders named as the releases are
+CFLAGS += $(if $(UPDATE_FEED),-DPACK_FILES='"$(dir $(UPDATE_FEED))"')
 # No undefined symbols allowed, in this code or in the libraries it links:
 # SYSROOT has SDL and everything SDL needs, so the link checks that TortOS uses
 # no function the system's libraries lack, and that those libraries resolve.

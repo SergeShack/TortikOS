@@ -20,7 +20,7 @@ CHECKS = check-cheevos check-hare check-httpd check-idle check-rahash \
          check-raset check-xfer check-menus check-artscrape check-artrun check-audioout \
          check-db check-stats check-sort check-bt check-ss \
          check-muselib check-tags check-epub check-readpage check-musequeue check-museart check-controls check-logpack \
-         check-clock check-update check-release check-sticks
+         check-clock check-update check-release check-sticks check-pack
 
 check:
 	@fail=0; for c in $(CHECKS); do \
@@ -227,6 +227,14 @@ build-native/release-check: tools/release-check.c src/update.c src/update.h src/
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DTORTOS_VERSION='"check"' \
 	      -o $@ tools/release-check.c src/update.c src/rajson.c src/net.c src/atomic.c
+
+check-pack: build-native/pack-check
+	@./build-native/pack-check
+
+build-native/pack-check: tools/pack-check.c src/pack.c src/pack.h src/atomic.c FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/pack-check.c src/pack.c src/atomic.c
 
 # The device's title matcher against the host tool's. A drift here does not
 # fail, it just finds fewer games - see tools/artscrape-check.c.

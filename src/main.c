@@ -54,6 +54,7 @@
 #include "game_menu.h"
 #include "ui.h"
 #include "wifi_menu.h"
+#include "pack.h"
 #include "update.h"
 #include "../tools/tortos-update/sha256.h"
 
@@ -61,6 +62,7 @@
 #include <SDL_image.h>
 #include <ctype.h>
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <math.h>
 #include <signal.h>
@@ -70,6 +72,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -8040,6 +8043,248 @@ static void update_screen(app *a)
 	}
 }
 
+/* ---- a pack: a core downloaded when it is wanted (src/pack.h) ---------------
+ *
+ * The file into .update/ with a bar, or the one put on the card by hand, in the
+ * shelf's own folder; its SHA-256; then tar, into cores/. A little of each
+ * frame, as System Update's, so the power button and B always answer: B stops
+ * all but the unpacking, which takes seconds. */
+typedef enum { PK_IDLE, PK_DOWNLOADING, PK_VERIFYING, PK_UNPACKING } pk_phase;
+
+/* tar, and what it wrote onto the card, so that finished is finished */
+static pid_t pack_unpack(const char *file)
+{
+	char cores[CFG_STR * 2];
+	pid_t pid;
+
+	snprintf(cores, sizeof cores, "%s/cores", P_ROOT);
+	if ((pid = fork()) == 0) {
+		execlp("sh", "sh", "-c", "tar -xJof \"$1\" -C \"$2\" && sync", "sh",
+		       file, cores, (char *)NULL);
+		_exit(127);
+	}
+	return pid;
+}
+
+/* Where a pack goes that a computer put on the card: beside the games */
+static void pack_by_hand(const system_cfg *s, const pack_info *p, char *out, size_t n)
+{
+	snprintf(out, n, "%s/%s/%s", P_ROMS, s->folder, p->file);
+}
+
+/* True when the pack is on the card and the shelf can go on */
+static bool pack_screen(app *a, const system_cfg *s, const pack_info *p, bool old)
+{
+	static uint8_t chunk[1 << 20];
+	char path[CFG_STR * 3], part[CFG_STR * 3 + 8], hand[CFG_STR * 4], url[512];
+	char size[40], action[48], need[64], note[64] = "";
+	pk_phase phase = PK_IDLE;
+	bool by_hand = false;
+	long long hashed = 0;
+	pid_t tar = -1;
+	int fd = -1;
+	sha256 h;
+
+	upbg_abandon();
+	up_path(path, sizeof path, p->file);
+	snprintf(part, sizeof part, "%s.part", path);
+	pack_by_hand(s, p, hand, sizeof hand);
+	pack_url(p, TORTOS_VERSION, plat_device_name(), url, sizeof url);
+	plat_input_flush();
+	memset(&a->in, 0, sizeof a->in);
+
+	while (!want_quit && a->running) {
+		unsigned now = plat_now_ms();
+		bool net = menu_wifi(NULL, 0) == WIFI_CONNECTED;
+		const char *blocked = NULL;
+		menu_row rows[8];
+		int n = 0, sel = -1;
+
+		/* ---- the work, a step a frame ---- */
+		if (phase != PK_IDLE) a->idle.since_ms = now;
+		if (phase == PK_DOWNLOADING) {
+			int got = net_async_poll();
+
+			if (got == -1) {
+				unlink(part);
+				fprintf(stderr, "pack: the download stopped (curl %d, HTTP %d)\n",
+				        net_async_exit(), net_async_http());
+				snprintf(note, sizeof note, "The download stopped");
+				phase = PK_IDLE;
+			} else if (got == 1) {
+				phase = PK_VERIFYING;
+			}
+		}
+		if (phase == PK_VERIFYING) {
+			unsigned until = now + 25;
+			ssize_t got = 1;
+
+			if (fd < 0) {
+				fd = open(by_hand ? hand : path, O_RDONLY | O_CLOEXEC);
+				sha256_start(&h);
+				hashed = 0;
+			}
+			if (fd < 0) got = -1;
+			while (got > 0 && plat_now_ms() < until)
+				if ((got = read(fd, chunk, sizeof chunk)) > 0) {
+					sha256_add(&h, chunk, (size_t)got);
+					hashed += got;
+				}
+			if (got <= 0) {
+				uint8_t digest[32];
+				char hex[65] = "";
+
+				if (fd >= 0) { close(fd); sha256_finish(&h, digest, hex); }
+				fd = -1;
+				phase = PK_IDLE;
+				if (got < 0 || hashed != p->size || strcmp(hex, p->sha256)) {
+					fprintf(stderr, "pack: %s doesn't match: %lld bytes, %s\n",
+					        p->file, hashed, hex);
+					if (!by_hand) unlink(path);
+					snprintf(note, sizeof note, by_hand ? "The file on the card is damaged"
+					                                    : "The download didn't match");
+				} else if (!pack_begin(P_ROOT, p) ||
+				           (tar = pack_unpack(by_hand ? hand : path)) < 0) {
+					snprintf(note, sizeof note, "Couldn't write to the card");
+				} else {
+					phase = PK_UNPACKING;
+				}
+			}
+		} else if (phase == PK_UNPACKING) {
+			int st;
+			pid_t got = waitpid(tar, &st, WNOHANG);
+
+			if (got == tar || (got < 0 && errno != EINTR)) {
+				bool ok = got == tar && WIFEXITED(st) && WEXITSTATUS(st) == 0 &&
+				          pack_finish(P_ROOT, p);
+
+				fprintf(stderr, "pack: %s %s\n", p->file, ok ? "is on the card" : "didn't unpack");
+				if (!by_hand) unlink(path);
+				phase = PK_IDLE;
+				if (ok) {
+					plat_input_flush();
+					memset(&a->in, 0, sizeof a->in);
+					return true;
+				}
+				snprintf(note, sizeof note, "It couldn't be unpacked");
+			}
+		}
+
+		/* ---- the rows ---- */
+		if (phase == PK_IDLE) {
+			struct statvfs vf;
+			long long free_b = statvfs(P_CARD, &vf) == 0 ?
+			                   (long long)vf.f_bavail * (long long)vf.f_frsize : -1;
+			long long want;
+
+			by_hand = up_file_size(hand) == p->size;
+			want = p->unpacked + (by_hand ? 0 : p->size) + (4 << 20);
+			if (free_b >= 0 && free_b < want) {
+				snprintf(need, sizeof need, "Needs %lld MB free on the card", (want >> 20) + 1);
+				blocked = need;
+			} else if (!by_hand && !net) {
+				blocked = "Needs Wi-Fi: MENU > Wi-Fi";
+			}
+			rows[n++] = MENU_NOTE(old ? "This version of the system" : "It isn't on the card yet.");
+			rows[n++] = MENU_NOTE(old ? "has a newer one." : "One download, then it stays.");
+			rows[n++] = MENU_HR;
+			snprintf(action, sizeof action, by_hand ? "Install" : "Download");
+			snprintf(size, sizeof size, "%lld MB", (p->size + (1 << 19)) >> 20);
+			rows[n++] = (menu_row){ action, size, !blocked };
+			if (!blocked) sel = n - 1;
+			rows[n++] = MENU_RULE;
+			rows[n++] = MENU_NOTE(note[0] ? note : blocked ? blocked
+			                      : old ? "B: play without it" : "B: not now");
+		} else {
+			if (phase == PK_DOWNLOADING) {
+				long long have = up_file_size(part);
+
+				if (have < 0) have = 0;
+				snprintf(size, sizeof size, "%lld / %lld MB", (have + (1 << 19)) >> 20,
+				         (p->size + (1 << 19)) >> 20);
+				rows[n++] = (menu_row){ "Downloading", size, false };
+				menu_bar_fill((float)have / (float)p->size);
+			} else {
+				rows[n++] = (menu_row){ phase == PK_VERIFYING ? "Checking the file"
+				                                              : "Unpacking", "", false };
+				menu_bar_fill(1.0f);
+			}
+			rows[n++] = MENU_BAR;
+			rows[n++] = MENU_RULE;
+			rows[n++] = MENU_NOTE(phase == PK_UNPACKING ? "Don't turn the device off"
+			                                            : "B: cancel");
+		}
+
+		/* ---- the buttons ---- */
+		plat_input_poll(&a->in);
+		if (phase == PK_UNPACKING) {
+			if (a->in.quit_requested) a->running = false;
+		} else {
+			bool power = a->in.pressed[IN_POWER] || (phase == PK_IDLE && idle_due(a));
+			bool back  = a->in.pressed[IN_BACK] || a->in.pressed[IN_MENU];
+
+			if (a->in.quit_requested || power || back) {
+				if (phase == PK_DOWNLOADING) net_async_abort();
+				if (fd >= 0) close(fd);
+				fd = -1;
+				if (phase != PK_IDLE) {
+					unlink(part);
+					if (!by_hand) unlink(path);
+					fprintf(stderr, "pack: stopped by the player\n");
+				}
+				if (a->in.quit_requested) { a->running = false; return false; }
+				if (power) { power_off(a); return false; }
+				if (phase == PK_IDLE) {
+					plat_input_flush();
+					memset(&a->in, 0, sizeof a->in);
+					return false;
+				}
+				phase = PK_IDLE;
+				note[0] = '\0';
+				continue;
+			}
+			if (phase == PK_IDLE && sel >= 0 && a->in.pressed[IN_ACCEPT]) {
+				note[0] = '\0';
+				up_path(url, sizeof url, "");
+				mkdir(url, 0755);
+				pack_url(p, TORTOS_VERSION, plat_device_name(), url, sizeof url);
+				if (by_hand || up_file_size(path) == p->size) phase = PK_VERIFYING;
+				else if (net_get_async(url, path, 3600)) phase = PK_DOWNLOADING;
+				else snprintf(note, sizeof note, "The download couldn't start");
+				if (phase != PK_IDLE) fprintf(stderr, "pack: %s\n", by_hand ? hand : url);
+			}
+		}
+		if (in_repeat(&a->in, IN_VOLUP))    plat_volume_nudge(+1);
+		if (in_repeat(&a->in, IN_VOLDN))    plat_volume_nudge(-1);
+		if (in_repeat(&a->in, IN_BRIGHTUP)) plat_brightness_nudge(+1);
+		if (in_repeat(&a->in, IN_BRIGHTDN)) plat_brightness_nudge(-1);
+
+		up_draw(a, s->name, rows, n, sel);
+		SDL_Delay(phase == PK_VERIFYING ? 1 : 8);
+	}
+	if (tar > 0 && phase == PK_UNPACKING) waitpid(tar, NULL, 0);
+	return false;
+}
+
+/* Whether a system's core is there to play with, after asking for it if not. A
+ * newer one is offered once a start, and the old one plays until then. */
+static bool pack_ready(app *a, const system_cfg *s)
+{
+	static bool offered;
+	pack_info p;
+	pack_state st = pack_look(P_ROOT, s->core, &p);
+	char hand[CFG_STR * 4];
+
+	if (st == PACK_MISSING) return pack_screen(a, s, &p, false);
+	if (st != PACK_OLD || offered) return true;
+	pack_by_hand(s, &p, hand, sizeof hand);
+	if (menu_wifi(NULL, 0) == WIFI_CONNECTED || up_file_size(hand) == p.size) {
+		offered = true;
+		if (!pack_screen(a, s, &p, true)) return pack_look(P_ROOT, s->core, &p) == PACK_OLD;
+	}
+	return true;
+}
+
 /* What the updater said, once, at the first start after it ran: done, or
  * nothing written and why, or stopped while writing. The line comes off the
  * card once shown; the updater's log stays. Half downloads from a run that
@@ -12192,6 +12437,7 @@ static void launch(app *a)
 	int n = 0;
 
 	if (v->list.count == 0) return;
+	if (!pack_ready(a, s)) return;
 
 	snprintf(core, sizeof core, "%s/cores/%s_libretro.so", P_ROOT, s->core);
 	snprintf(elf, sizeof elf, "%s/diatom", P_ROOT);
@@ -12763,6 +13009,7 @@ static void enter_system(app *a)
 	/* Muse too: its cards are albums, and opening one is the games shelf's
 	 * own A - see update_games. */
 	if (v->list.count == 0) return;
+	if (!pack_ready(a, &a->sys.systems[a->sys_cursor])) return;
 	a->screen = SCREEN_GAMES;
 	cf_reset(&v->cf, v->cursor);
 	prime_window(a, a->sys_cursor);

@@ -9,6 +9,7 @@
 #       BTPLAYER_ELF=... OUT=... mk/payload.sh
 #
 # CORES_DIR, one or more, for a device with cores of its own (config/systems-<device>.cfg).
+# PACKS_DIR, one or more, for those it downloads: a <core>.pack in each (src/pack.h).
 #
 # BTPLAYER_ELF only for a device with Bluetooth: tools/btplayer.c, which
 # plastron's /etc/init.d/bluetooth runs from the card.
@@ -64,13 +65,11 @@ cp "$VENDOR_DIR/cores/"*.so "$P/cores/"
 # And a device's own, whose cores are built for it alone (CORES_DIR)
 if [ -f "$ROOT/config/systems-$DEVICE.cfg" ]; then
 	grep '^sys|' "$ROOT/config/systems-$DEVICE.cfg" >> "$P/systems.cfg"
-	# A core with files of its own has them in a folder named after it
-	for d in ${CORES_DIR:-}; do
-		cp "$d/"*_libretro.so "$P/cores/"
-		for so in "$d/"*_libretro.so; do
-			own=$(basename "$so" _libretro.so)
-			[ ! -d "$d/$own" ] || cp -R "$d/$own" "$P/cores/"
-		done
+	for d in ${CORES_DIR:-}; do cp "$d/"*_libretro.so "$P/cores/"; done
+	# A core that is downloaded when it is wanted: what says which file it is
+	for d in ${PACKS_DIR:-}; do
+		mkdir -p "$P/packs"
+		for f in "$d/"*.pack; do cp "$f" "$P/packs/$(basename "$f" .pack)"; done
 	done
 fi
 cp -R "$ROOT/res/cards/." "$P/cards/"     # the classic/ and fancy/ sets
@@ -114,7 +113,7 @@ cp "$DIATOM_ELF" "$P/diatom"
 missing=
 for core in $(awk -F'|' '$1=="sys"{gsub(/^[ \t]+|[ \t]+$/,"",$4); print $4}' \
               "$P/systems.cfg" | sort -u); do
-	[ -f "$P/cores/${core}_libretro.so" ] || missing="$missing $core"
+	[ -f "$P/cores/${core}_libretro.so" ] || [ -f "$P/packs/$core" ] || missing="$missing $core"
 done
 if [ -n "$missing" ]; then
 	echo "payload: systems.cfg needs cores that vendor/ does not have:$missing" >&2
