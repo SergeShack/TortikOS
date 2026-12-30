@@ -178,7 +178,7 @@ The device lists every button under **MENU > Controls**.
 
 ### In games
 
-**ScummVM, on all three:** the d-pad or the left stick moves the pointer, and A and B are the mouse's buttons. X is Space, Y is Escape, L1 skips a line and R1 slows the pointer. SELECT is a keyboard on the screen. START is ScummVM's own menu, where games are saved and loaded: there are no save states and no rewind.
+**ScummVM, on all three:** the d-pad or the left stick moves the pointer, and A and B are the mouse's buttons. X is Space, Y is Escape, L1 skips a line and R1 slows the pointer. A keyboard opens on the screen where a name or other text is asked for, and SELECT opens and closes it at any time. START is ScummVM's own menu, where games are saved and loaded: there are no save states and no rewind.
 
 **RG ARC-D and RG ARC-S**
 
