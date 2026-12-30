@@ -320,21 +320,24 @@ volume, so the line says what it is without a glyph or a number on it.
 
 ### Battery
 
-A red dot in the top right corner says the battery is low: steady at 10% and
-below, and blinking near the end, on the shelf and over a game. Then the
+The battery in the top right corner says how full it is, as a fill and as the
+number inside: on the shelf, behind every menu, and in a game's menu. On the
+charger it is green, with a bolt beside it. At 10% and below it is red, and
+near the end the red blinks. Over a game, on Now Playing and over a book's text
+there is no battery, only a red dot that comes on and blinks with it. Then the
 device saves a running game and powers off by itself, before the battery cuts
 it, so the game loses nothing and the card is left clean. The Pixel 2's side
 lights show the battery too, above.
 
 | | Brick | Pixel 2 |
 |---|---|---|
-| **the dot blinks** | from 3.31 V | from 5% |
+| **the red blinks** | from 3.31 V | from 5% |
 | **saves and powers off** | at 3.27 V | at 2% |
 
 The two go by different readings because their batteries report differently.
 The Brick's gauge reads 0% for the last 45 minutes or more, so it goes by the
 voltage: 3.27 V came 16 to 20 minutes before the cut, in a game and under
-music. Once its dot blinks it keeps blinking until the charger goes on, since
+music. Once its red blinks it keeps blinking until the charger goes on, since
 a lighter moment can lift the voltage back over the point. The Pixel 2's gauge
 counts the charge going out and falls steadily to the end, while its voltage
 holds and then drops off a cliff, so it goes by the percentage: 2% came 22

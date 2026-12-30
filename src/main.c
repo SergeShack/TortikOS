@@ -3120,8 +3120,8 @@ static bool idle_due(app *a)
  * general, and knows nothing about shelves or power policy. */
 static bool idle_due_ctx(void *ctx) { return idle_due((app *)ctx); }
 
-/* The one piece of chrome: a small accent disc, top right, when the battery is
- * low. Drawn with horizontal spans -- SDL has no circle. */
+/* A small red disc, top right, when the battery is low: on Now Playing and a
+ * book's text, where draw_battery's number would be in the way. Drawn with horizontal spans -- SDL has no circle. */
 static void draw_low_battery_dot(SDL_Renderer *r);
 static void redraw_at(Uint32 t);   /* below, with the rest of the redraw clock */
 
@@ -3152,6 +3152,78 @@ static void draw_low_battery_dot(SDL_Renderer *r)
 		int dx = (int)(sqrt((double)(rad * rad - dy * dy)) + 0.5);
 		SDL_RenderDrawLine(r, cx - dx, cy + dy, cx + dx, cy + dy);
 	}
+}
+
+/* The battery: how full it is, as a fill and as the number inside it, top right
+ * on the shelf and in a game's menu. Green with a bolt beside it on the charger,
+ * red where the dot would show, and the red blinks where the dot would blink.
+ * It fits the seat a title leaves free on the right, opposite a favorite's
+ * heart, and sits at the heart's height. A device whose battery can't be read
+ * shows none. */
+#define BATT_W 58
+#define BATT_H 32
+static void draw_battery(SDL_Renderer *r)
+{
+	static Uint32 next_check;
+	static int pct;
+	static bool known;
+	SDL_Color ink = UI_TEXT_SOFT;
+	const SDL_Rect body = { TORTOS_SCREEN_W - 16 - 5 - BATT_W, 70 - BATT_H / 2, BATT_W, BATT_H };
+	const SDL_Rect in = { body.x + 3, body.y + 3, BATT_W - 6, BATT_H - 6 };
+	SDL_Color fill = { 255, 255, 255, 72 };
+	TTF_Font *f = ui_font(UI_F_BATTERY);
+	Uint32 now = plat_now_ms();
+	bool charging = on_charger(), lit = true;
+	int level = charging ? 0 : battery_level(), miny = 0, maxy = 0;
+	char num[8];
+
+	if (next_check == 0 || now >= next_check) {
+		next_check = now + 5000;
+		known = plat_battery(&pct, NULL);
+		if (pct < 0) pct = 0;
+		if (pct > 100) pct = 100;
+	}
+	if (!known) return;
+	if (charging) fill = (SDL_Color){ 52, 150, 84, 255 };
+	else if (level) fill = (SDL_Color){ 200, 52, 52, 255 };
+	if (level == 2) {
+		lit = (now / 1000) % 2 == 0;
+		redraw_at(now + 1000 - now % 1000);
+	}
+
+	if (level && lit) ink = (SDL_Color){ 224, 72, 72, 255 };
+
+	/* Its own dark inside, so it reads over a game's picture as well */
+	ui_round_rect(r, &body, 9, ink);
+	ui_round_rect(r, &(SDL_Rect){ body.x + BATT_W + 1, body.y + BATT_H / 2 - 5, 4, 10 }, 2, ink);
+	ui_round_rect(r, &(SDL_Rect){ body.x + 2, body.y + 2, BATT_W - 4, BATT_H - 4 }, 7,
+	              (SDL_Color){ 22, 24, 32, 255 });
+	if (lit && pct > 0) {
+		/* The whole shape cut off at the level, so its corners stay round */
+		SDL_Rect clip = { in.x, in.y, (in.w * pct + 99) / 100, in.h };
+
+		SDL_RenderSetClipRect(r, &clip);
+		ui_round_rect(r, &in, 6, fill);
+		SDL_RenderSetClipRect(r, NULL);
+	}
+	if (charging) {
+		const float x = body.x - 17, y = body.y + 5;
+		const SDL_Color c = { 88, 200, 124, 255 };
+		const SDL_Vertex v[6] = {
+			{ { x + 9, y },      c, { 0, 0 } }, { { x, y + 13 },     c, { 0, 0 } },
+			{ { x + 7, y + 13 }, c, { 0, 0 } }, { { x + 5, y + 22 }, c, { 0, 0 } },
+			{ { x + 14, y + 9 }, c, { 0, 0 } }, { { x + 7, y + 9 },  c, { 0, 0 } },
+		};
+		const int idx[12] = { 0, 1, 2,  0, 2, 5,  5, 2, 3,  5, 3, 4 };
+
+		SDL_RenderGeometry(r, NULL, v, 6, idx, 12);
+	}
+	if (!f) return;
+	/* Centered on the digits' ink, which sits above the middle of the line */
+	TTF_GlyphMetrics(f, '0', NULL, NULL, &miny, &maxy, NULL);
+	snprintf(num, sizeof num, "%d", pct);
+	ui_text(r, f, num, body.x + BATT_W / 2,
+	        body.y + BATT_H / 2 - TTF_FontAscent(f) + (miny + maxy + 1) / 2, 0, UI_TEXT);
 }
 
 /* ---------- when the next frame is needed -------------------------------- */
@@ -3897,7 +3969,7 @@ static void draw_shelf(app *a)
 		if (a->screen == SCREEN_SYSTEMS) draw_systems(a);
 		else draw_games(a);
 	}
-	draw_battery_dot(a->r);
+	draw_battery(a->r);
 }
 
 static void welcome_draw(app *a);   /* with xfer_screen, below */
@@ -12128,10 +12200,9 @@ static void gm_backdrop(app *a, void *ctx)
 	SDL_SetRenderDrawBlendMode(a->r, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(a->r, 0, 0, 0, 120);
 	SDL_RenderFillRect(a->r, NULL);
-	/* The low-battery disc, as on the shelf: this menu is drawn by this
-	 * process, so it is drawn here; in the game Diatom draws it. This loop
-	 * draws every frame, so the blink needs nothing more. */
-	draw_battery_dot(a->r);
+	/* The battery, as on the shelf: in the game itself there is only the
+	 * low-battery disc, which Diatom draws. */
+	draw_battery(a->r);
 }
 
 /* Power here stops the GAME. The device is not going anywhere, and the wait

@@ -70,6 +70,7 @@ typedef enum {
 	UI_F_LABEL,   /* headings, slot names */
 	UI_F_META,    /* counts, timestamps -- the quiet line */
 	UI_F_CARD,
+	UI_F_BATTERY, /* the number inside the battery, top right */
 	UI_F_COUNT
 } ui_font_role;
 
