@@ -238,6 +238,10 @@ SDL_Texture *ui_make_cover(SDL_Renderer *r, const char *title, unsigned rgb,
 SDL_Texture *ui_make_book_cover(SDL_Renderer *r, const char *author, const char *title,
                                 unsigned rgb, int *w, int *h);
 
+/* The mark of a game that has achievements: a gold cup on a dark disc, which
+ * reads on any cover. Made once and kept until ui_quit, not the caller's. */
+SDL_Texture *ui_cup(SDL_Renderer *r);
+
 /* The same cards as surfaces, for the loader's workers (src/texload.c) to draw
  * off the main thread. Each worker draws with fonts of its own, opened after
  * ui_init and closed before ui_quit, both on the main thread. `album` is

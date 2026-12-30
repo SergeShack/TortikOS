@@ -154,6 +154,12 @@ writing themselves.
 | **START** | Lore, the audiobook player, the same way. Inside either, the other button switches to the other |
 | **POWER** | powers off. In a game, the game is saved first |
 
+A heart to the left of a title is a favorite. A gold cup in the corner of a
+card is a game with RetroAchievements, shown once you're signed in and the device has
+been on Wi-Fi: it asks the site for its lists once a week, and reads each game
+on the card once to find it in them, which takes a while on a big card. Games
+on discs have no achievements here yet.
+
 **On the Pixel 2:**
 
 | | |

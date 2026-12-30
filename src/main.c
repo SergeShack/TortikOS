@@ -13,6 +13,7 @@
  */
 #include "atomic.h"
 #include "cheevos.h"
+#include "racat.h"
 #include "clock.h"
 #include "config.h"
 #include "bt.h"
@@ -208,6 +209,9 @@ static void muse_ask_lock(void);
 static void album_art_screen(app *a);
 /* Same reason: Over The Hare is a screen up here and the scan is down there. */
 static void rescan_all(app *a);
+/* Which games have achievements is to be worked out again: the library was
+ * read, or there is an account now. See marks_poll. */
+static bool g_marks_due;
 /* And again: Play Time can send you to a game's shelf, which is the input
  * loop's job and lives with it. */
 static void enter_system(app *a);
@@ -1185,6 +1189,19 @@ static SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 	*h = v->th[i];
 	if (cb) *cb = v->cb[i];
 	return v->tex[i];
+}
+
+/* The cup in the corner of a game's card: it has achievements. Only for a
+ * player with an account, as without one there are none. */
+static SDL_Texture *game_get_mark(void *ctx, int i)
+{
+	app *a = ctx;
+	int o = shelf_owner(a, a->sys_cursor, i);
+
+	if (!ra_signed_in() ||
+	    racat_count(a->sys.systems[o].tag, a->view[a->sys_cursor].list.items[i].file) <= 0)
+		return NULL;
+	return ui_cup(a->r);
 }
 
 static void faces_stale(void);
@@ -3555,7 +3572,7 @@ static void draw_systems(app *a)
 	cf_focus_rect(&lay, TORTOS_SCREEN_W, TORTOS_SCREEN_H, &focus);
 	ui_glow(a->r, &focus, s->accent, 110, 2.4f);
 	if (cf_draw(&a->cf_sys, a->r, TORTOS_SCREEN_W, TORTOS_SCREEN_H, a->sys.count,
-	            sys_get_tex, a, &lay))
+	            sys_get_tex, NULL, a, &lay))
 		redraw_now();
 
 	/* WHICH SYSTEM THE WORDS BELOW DESCRIBE, and how visible they are.
@@ -3776,7 +3793,8 @@ static void draw_game_text(app *a, sysview *v, const system_cfg *s, int idx)
 		 * recorded as current; coming back to it was not a change, and it
 		 * carried on mid-scroll instead of starting over. */
 		unsigned phase = title_phase(a);
-		/* The one mark left on a card.
+		/* The one mark beside a title. The other, a cup for a game with
+		 * achievements, is on the card itself: see game_get_mark.
 		 *
 		 * There was a second, a dot on the right, for a game with an autosave
 		 * - A continues it rather than starting it. Removed 2026-08-30: it
@@ -3897,7 +3915,7 @@ static void draw_games_face(app *a, sysview *v, const system_cfg *s, int idx)
 	if (v->list.count > 0) {
 		cf_reset(&one, idx);
 		cf_draw(&one, a->r, TORTOS_SCREEN_W, TORTOS_SCREEN_H, v->list.count,
-		        game_get_tex, a, lay);
+		        game_get_tex, game_get_mark, a, lay);
 	}
 	draw_game_text(a, v, s, idx);
 }
@@ -3917,7 +3935,7 @@ static void draw_games(app *a)
 	cf_focus_rect(row, TORTOS_SCREEN_W, TORTOS_SCREEN_H, &focus);
 	ui_glow(a->r, &focus, s->accent, 100, 2.3f);
 	if (cf_draw(&v->cf, a->r, TORTOS_SCREEN_W, TORTOS_SCREEN_H, v->list.count,
-	            game_get_tex, a,
+	            game_get_tex, game_get_mark, a,
 	            !CARD_DIRS[g_dir].vertical ? row
 	            : albums ? &CF_LAYOUT_ALBUMS_V : &CF_LAYOUT_GAMES_V))
 		redraw_now();
@@ -5762,6 +5780,7 @@ static void ra_signin_screen(app *a)
 
 	if (ok) {
 		ra_creds_save();
+		g_marks_due = true;
 		snprintf(err, sizeof err, "Signed in as %s", ra_user());
 	} else if (!err[0]) {
 		snprintf(err, sizeof err, "Sign-in failed");
@@ -6687,6 +6706,11 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
 		snprintf(gi->cheevos, sizeof gi->cheevos, "%d/%d, %d/%d points",
 		         chv_earned(), chv_count(),
 		         chv_points_earned(), chv_points_total());
+	else if (ra_signed_in() && racat_count(s->tag, g->file) > 0)
+		/* Not played yet, so there is no list to open, but how long it is
+		 * is known */
+		snprintf(gi->cheevos, sizeof gi->cheevos, "%d to earn",
+		         racat_count(s->tag, g->file));
 	else
 		snprintf(gi->cheevos, sizeof gi->cheevos, "none");
 
@@ -12483,7 +12507,7 @@ static void refused_say(app *a, const system_cfg *s, const game_entry *g,
 	render(a);
 }
 
-static void launch(app *a)
+static void launch_game(app *a)
 {
 	sysview *v = &a->view[a->sys_cursor];
 	/* The game's system, not the shelf's. Launching a favorite off the
@@ -12923,6 +12947,14 @@ static void launch(app *a)
 	render(a);
 	fprintf(stderr, "exit: back in %u ms\n", plat_now_ms() - t_back0);
 	if (refused) refused_say(a, s, &v->list.items[v->cursor], bios);
+}
+
+/* The card and the processor are the game's while it runs */
+static void launch(app *a)
+{
+	racat_hold(true);
+	launch_game(a);
+	racat_hold(false);
 }
 
 /* ---------- a card from the systems row ----------------------------------- */
@@ -14020,6 +14052,40 @@ static void scan_all(app *a)
 	hide_empty_systems(a);
 	build_favorites_shelf(a);
 	build_muse_shelf(a);
+	g_marks_due = true;
+}
+
+/* Which games have achievements, worked out behind the shelf: started when the
+ * library or the account changed, and again when a list the site should have
+ * given is still missing and there is a network. Every pass of the main loop. */
+static void marks_poll(app *a)
+{
+	static Uint32 asked;
+	char dir[CFG_STR * 2];
+	racat_game *g;
+	int i, k, n = 0;
+
+	if (racat_changed()) { faces_stale(); redraw_now(); }
+	if (!ra_signed_in()) return;
+	if (!g_marks_due) {
+		if (plat_now_ms() - asked < 60000) return;
+		asked = plat_now_ms();
+		if (!racat_wants_net() || !net_online()) return;
+	}
+	g_marks_due = false;
+	asked = plat_now_ms();
+
+	for (i = 0; i < a->sys.count; i++) n += a->view[i].list.count;
+	if (!(g = calloc((size_t)n + 1, sizeof *g))) return;
+	n = 0;
+	/* Favorites and Muse have tags of their own, which racat leaves out */
+	for (i = 0; i < a->sys.count; i++)
+		for (k = 0; k < a->view[i].list.count; k++)
+			g[n++] = (racat_game){ a->sys.systems[i].tag, a->sys.systems[i].folder,
+			                       a->view[i].list.items[k].file };
+	snprintf(dir, sizeof dir, "%s/cheevos", P_USERDATA);
+	racat_begin(P_ROMS, dir, g, n);
+	free(g);
 }
 
 /* Read the card again and rebuild every shelf, for when something outside the
@@ -15358,6 +15424,7 @@ int main(int argc, char *argv[])
 		 * held the first frame back 116 ms at every boot, Wi-Fi on or off
 		 * (measured 2026-11-24, twelve restarts each way). */
 		if (last_render) upbg_poll(&a);
+		if (last_render) marks_poll(&a);
 
 		/* What Muse said since the last pass - including END, which is how
 		 * the next track of an album starts while nobody is on its screen -

@@ -238,6 +238,7 @@ fail:
  *   PCE         the same idea against a different block size
  *   MD/SMS/GG   an SMD-style header, likewise conditional
  *   GB/GBC/GBA  the whole file; there is no container to strip
+ *   N64         the whole file, in the order a .z64 has it - see n64_order
  */
 static size_t ra_skip(const char *tag, const unsigned char *d, size_t n)
 {
@@ -250,6 +251,24 @@ static size_t ra_skip(const char *tag, const unsigned char *d, size_t n)
 	if (!strcmp(tag, "MD") || !strcmp(tag, "SMS") || !strcmp(tag, "GG"))
 		return (n % 16384 == 512) ? 512 : 0;
 	return 0;
+}
+
+/* A Nintendo 64 dump comes in three byte orders, told apart by the first byte.
+ * RetroAchievements hashes the cartridge's own, which is a .z64's. */
+static void n64_order(unsigned char *d, size_t n)
+{
+	unsigned char t;
+	size_t i;
+
+	if (n < 4) return;
+	if (d[0] == 0x37) {                             /* .v64: pairs swapped */
+		for (i = 0; i + 1 < n; i += 2) { t = d[i]; d[i] = d[i+1]; d[i+1] = t; }
+	} else if (d[0] == 0x40) {                      /* .n64: words reversed */
+		for (i = 0; i + 3 < n; i += 4) {
+			t = d[i];   d[i]   = d[i+3]; d[i+3] = t;
+			t = d[i+1]; d[i+1] = d[i+2]; d[i+2] = t;
+		}
+	}
 }
 
 void ra_md5_hex(const void *data, size_t len, char *out)
@@ -297,6 +316,7 @@ bool ra_hash_rom(const char *path, const char *tag, char *out)
 		len = (size_t)sz;
 	}
 
+	if (!strcmp(tag, "N64")) n64_order(data, len);
 	skip = ra_skip(tag, data, len);
 	if (skip >= len) { free(data); return false; }
 

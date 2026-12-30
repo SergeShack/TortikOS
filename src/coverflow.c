@@ -482,7 +482,12 @@ static void render_quad(SDL_Renderer *r, SDL_Texture *tex,
 	SDL_RenderGeometry(r, tex, v, 4, idx, 6);
 }
 
-static void draw_card(SDL_Renderer *r, SDL_Texture *tex, int tw, int th,
+/* A mark's side and its distance from the art's edges, in the frame's half
+ * widths */
+#define CF_MARK       0.36f
+#define CF_MARK_INSET 0.05f
+
+static void draw_card(SDL_Renderer *r, SDL_Texture *tex, SDL_Texture *mark, int tw, int th,
                       float cb, float ox, float oy, float hw, float hh,
                       float ang, Uint8 alpha, const cf_layout *lay)
 {
@@ -618,10 +623,30 @@ static void draw_card(SDL_Renderer *r, SDL_Texture *tex, int tw, int th,
 			render_quad(r, tex, rxy, ruv, rcol);
 		}
 	}
+
+	/* The mark, by the frame's size and not the art's, so it is the same on
+	 * every shape of cover. In strips too, though few: it is small. */
+	if (mark) {
+		const int mn = 4;
+		float side = hw * CF_MARK, in = hw * CF_MARK_INSET;
+		float x0 = ahw - in - side, y0 = -ahh + in;
+
+		for (int i = 0; i < mn; i++) {
+			float u0 = (float)i / mn, u1 = (float)(i + 1) / mn;
+			float xy[8], uv[8] = { u0, 0, u1, 0, u1, 1, u0, 1 };
+
+			proj_point(&p, x0 + u0 * side, y0, &xy[0], &xy[1]);
+			proj_point(&p, x0 + u1 * side, y0, &xy[2], &xy[3]);
+			proj_point(&p, x0 + u1 * side, y0 + side, &xy[4], &xy[5]);
+			proj_point(&p, x0 + u0 * side, y0 + side, &xy[6], &xy[7]);
+			render_quad(r, mark, xy, uv, body);
+		}
+	}
 }
 
 bool cf_draw(coverflow *cf, SDL_Renderer *r, int screen_w, int screen_h,
-             int count, cf_tex_fn get_tex, void *ctx, const cf_layout *lay)
+             int count, cf_tex_fn get_tex, cf_mark_fn get_mark, void *ctx,
+             const cf_layout *lay)
 {
 	if (count <= 0) return false;
 	step_anim(cf, count);
@@ -700,7 +725,7 @@ bool cf_draw(coverflow *cf, SDL_Renderer *r, int screen_w, int screen_h,
 		float cb = 1.0f;
 		SDL_Texture *tex = get_tex(ctx, slots[a].item, &tw, &th, &cb);
 		if (!tex) continue;
-		draw_card(r, tex, tw, th, cb,
+		draw_card(r, tex, get_mark ? get_mark(ctx, slots[a].item) : NULL, tw, th, cb,
 		          lay->vertical ? cx : cx + d * step,
 		          lay->vertical ? cy + d * step : cy,
 		          cw * 0.5f * scale, ch * 0.5f * scale, ang, alpha, lay);

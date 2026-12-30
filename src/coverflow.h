@@ -240,8 +240,14 @@ void cf_set_cursor_dir(coverflow *cf, int cursor, int count, int dir);
  * easing, same wrap handling - only the drawing differs. */
 void cf_tick(coverflow *cf, int count);
 
-/* Step animation and draw. Returns true while still animating. */
+/* A mark for item index, a square drawn in the art's top right corner and
+ * turning with the card. NULL for none. */
+typedef SDL_Texture *(*cf_mark_fn)(void *ctx, int index);
+
+/* Step animation and draw. Returns true while still animating. `get_mark` may
+ * be NULL, for a shelf that has no marks. */
 bool cf_draw(coverflow *cf, SDL_Renderer *r, int screen_w, int screen_h,
-             int count, cf_tex_fn get_tex, void *ctx, const cf_layout *lay);
+             int count, cf_tex_fn get_tex, cf_mark_fn get_mark, void *ctx,
+             const cf_layout *lay);
 
 #endif

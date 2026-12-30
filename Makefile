@@ -6,7 +6,7 @@
 # docs/building.md says how to work on a device.
 
 .PHONY: all clean native vendor boot checkmark \
-        check check-cheevos check-hare check-httpd check-idle check-rahash \
+        check check-cheevos check-hare check-httpd check-idle check-rahash check-racat \
         check-raset check-xfer check-menus check-artscrape check-artrun check-audioout \
         check-db check-stats check-sort check-bt check-ss check-update check-asan
 
@@ -16,7 +16,7 @@ all: check
 # had to be remembered by name, which is a suite in the same sense that a list
 # of good intentions is a plan. A check nobody runs is a check that does not
 # exist, and check-menus was about to join eight others in that state.
-CHECKS = check-cheevos check-hare check-httpd check-idle check-rahash \
+CHECKS = check-cheevos check-hare check-httpd check-idle check-rahash check-racat \
          check-raset check-xfer check-menus check-artscrape check-artrun check-audioout \
          check-db check-stats check-sort check-bt check-ss \
          check-muselib check-tags check-epub check-readpage check-musequeue check-museart check-controls check-logpack \
@@ -269,6 +269,17 @@ build-native/rahash-check: tools/rahash-check.c src/rahash.c src/rahash.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/rahash-check.c src/rahash.c -lz
+
+# Which games have achievements, before any is played: the real worker against
+# a stubbed network and a small card - see tools/racat-check.c.
+check-racat: build-native/racat-check
+	@./build-native/racat-check
+
+build-native/racat-check: tools/racat-check.c src/racat.c src/racat.h src/rahash.c \
+                          src/rajson.c src/atomic.c FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
+	      -o $@ tools/racat-check.c src/racat.c src/rahash.c src/rajson.c src/atomic.c -lz -lpthread
 
 # The two set converters - one C on the device, one Python in the bulk tool -
 # over real RetroAchievements responses. Needs credentials and a network;

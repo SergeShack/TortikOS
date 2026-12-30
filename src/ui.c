@@ -47,6 +47,7 @@ static TTF_Font *f_mark;
 static TTF_Font *f_over;   /* a book's author over its title on a card */
 static char font_path_kept[512];
 static SDL_Texture *glow_tex;
+static SDL_Texture *cup_tex;
 
 /* One title is redrawn on every frame while the rest of the screen changes
  * around it. Rendering TTF text is milliseconds; blitting a texture is not.
@@ -130,6 +131,7 @@ void ui_quit(void)
 	for (int i = 0; i < TEXT_CACHE; i++)
 		if (cache[i].tex) { SDL_DestroyTexture(cache[i].tex); cache[i].tex = NULL; }
 	if (glow_tex) { SDL_DestroyTexture(glow_tex); glow_tex = NULL; }
+	if (cup_tex) { SDL_DestroyTexture(cup_tex); cup_tex = NULL; }
 	for (int i = 0; i < UI_F_COUNT; i++)
 		if (fonts[i]) { TTF_CloseFont(fonts[i]); fonts[i] = NULL; }
 	if (f_mark) { TTF_CloseFont(f_mark); f_mark = NULL; }
@@ -1277,4 +1279,66 @@ void ui_glyph_draw(SDL_Renderer *r, ui_glyph g, int cx, int cy, int size,
 	SDL_SetTextureColorMod(t, col.r, col.g, col.b);
 	SDL_SetTextureAlphaMod(t, col.a);
 	SDL_RenderCopy(r, t, NULL, &(SDL_Rect){ cx - size / 2, cy - size / 2, size, size });
+}
+
+/* Whether a point is in the cup, which is 2 high and has its middle at 0,0: a
+ * bowl, a handle on each side, a stem and a foot */
+static bool in_cup(float x, float y)
+{
+	const float top = -0.95f, bowl = 1.1f, half = 0.6f;
+	float t = (y - top) / bowl, hx, hy = y - (top + 0.48f);
+
+	x = fabsf(x);
+	if (t >= 0.0f && t <= 1.0f && x <= half * sqrtf(1.0f - t * t * t * 0.96f)) return true;
+	hx = x - half * 0.92f;
+	if (hx >= 0.0f &&
+	    (hx * hx) / (0.40f * 0.40f) + (hy * hy) / (0.36f * 0.36f) <= 1.0f &&
+	    (hx * hx) / (0.24f * 0.24f) + (hy * hy) / (0.20f * 0.20f) >= 1.0f)
+		return true;
+	if (t > 0.9f && y <= 0.75f && x <= 0.12f) return true;
+	return y >= 0.68f && y <= 0.95f && x <= 0.38f + (y - 0.68f) * 0.44f;
+}
+
+static SDL_Texture *make_cup(SDL_Renderer *r)
+{
+	enum { SIZE = 96, SUB = 4 };
+	SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, SIZE, SIZE, 32, SDL_PIXELFORMAT_ARGB8888);
+	SDL_Texture *t;
+	int x, y, i, j;
+
+	if (!s) return NULL;
+	for (y = 0; y < SIZE; y++) {
+		Uint32 *row = (Uint32 *)((Uint8 *)s->pixels + y * s->pitch);
+
+		for (x = 0; x < SIZE; x++) {
+			int disc = 0, cup = 0;
+			float al, k;
+
+			for (j = 0; j < SUB; j++)
+				for (i = 0; i < SUB; i++) {
+					float px = (x + (i + 0.5f) / SUB) * 2.0f / SIZE - 1.0f;
+					float py = (y + (j + 0.5f) / SUB) * 2.0f / SIZE - 1.0f;
+
+					disc += px * px + py * py <= 0.96f * 0.96f;
+					cup  += in_cup(px / 0.60f, py / 0.60f);
+				}
+			/* The disc lets a little of the cover through, the cup none */
+			k  = (float)cup / (SUB * SUB);
+			al = (float)disc / (SUB * SUB) * (0.86f + 0.14f * k);
+			row[x] = (Uint32)(al * 255.0f + 0.5f) << 24 |
+			         (Uint32)(12 + (236 - 12) * k) << 16 |
+			         (Uint32)(14 + (190 - 14) * k) << 8 |
+			         (Uint32)(20 + (72 - 20) * k);
+		}
+	}
+	t = SDL_CreateTextureFromSurface(r, s);
+	SDL_FreeSurface(s);
+	if (t) SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+	return t;
+}
+
+SDL_Texture *ui_cup(SDL_Renderer *r)
+{
+	if (!cup_tex) cup_tex = make_cup(r);
+	return cup_tex;
 }
