@@ -122,6 +122,13 @@ static bool is_zip(const char *path)
 	return n > 4 && strcasecmp(path + n - 4, ".zip") == 0;
 }
 
+/* A disc image on any shelf: the TurboGrafx-16's holds cards as well. */
+static bool is_chd(const char *path)
+{
+	size_t n = path ? strlen(path) : 0;
+	return n > 4 && strcasecmp(path + n - 4, ".chd") == 0;
+}
+
 /* The largest entry, whole. Deliberately the same choice Diatom's zip.c
  * makes - see rahash.h for why that coupling matters. */
 static unsigned char *zip_largest(const char *path, size_t *out_len)
@@ -263,7 +270,9 @@ bool ra_hash_rom(const char *path, const char *tag, char *out)
 	if (!path || !tag || !out) return false;
 	out[0] = '\0';
 	/* A disc isn't hashed as a file, and this would read all of it to memory */
-	if (!strcmp(tag, "SCD")) return false;
+	if (!strcmp(tag, "SCD") || !strcmp(tag, "PS1") || !strcmp(tag, "SAT") ||
+	    is_chd(path))
+		return false;
 	/* Nor is a folder, and there are no sets for one */
 	if (!strcmp(tag, "SCUMMVM")) return false;
 
